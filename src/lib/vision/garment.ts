@@ -33,6 +33,35 @@ const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
  */
 export const PROVIDER_TIMEOUT_MS = 20_000;
 
+/**
+ * A dropped connection is usually the second attempt's to lose, so one retry is
+ * worth it. A provider that answered at all is not retried: 429 and 5xx are
+ * answers, and repeating them only spends quota.
+ */
+export const PROVIDER_ATTEMPTS = 2;
+
+/** Below this the retry would abort on arrival, so it is not worth starting. */
+const RETRY_MIN_MS = 2_000;
+
+type ProviderAnswer = { response: Response; body: string };
+
+async function postToProvider(
+  fetcher: GarmentFetcher,
+  url: string,
+  apiKey: string,
+  payload: string,
+  signal: AbortSignal,
+): Promise<ProviderAnswer> {
+  const response = await fetcher(url, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+    signal,
+    body: payload,
+  });
+
+  return { response, body: await response.text() };
+}
+
 const TYPE_HINTS = CLOTHING_PHOTO_TYPES.join(", ");
 const DESCRIPTOR_HINTS = DESCRIPTOR_PRESETS.join(", ");
 
@@ -165,49 +194,62 @@ export async function analyzeGarmentImage(
 ): Promise<GarmentResult> {
   if (!apiKey) return { ok: false, failure: "not-configured" };
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-
-  let response: Response;
-  let body: string;
-
-  try {
-    response = await fetcher(
-      `${ENDPOINT}/${encodeURIComponent(model)}:generateContent`,
+  const url = `${ENDPOINT}/${encodeURIComponent(model)}:generateContent`;
+  const payload = JSON.stringify({
+    systemInstruction: { parts: [{ text: GARMENT_INSTRUCTION }] },
+    contents: [
       {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
-        signal: controller.signal,
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: GARMENT_INSTRUCTION }] },
-          contents: [
-            {
-              role: "user",
-              parts: [
-                {
-                  inlineData: { mimeType: image.mimeType, data: image.image },
-                },
-              ],
-            },
-          ],
-          generationConfig: {
-            temperature: 0,
-            responseMimeType: "application/json",
-            responseSchema: GARMENT_RESPONSE_SCHEMA,
-          },
-        }),
+        role: "user",
+        parts: [
+          { inlineData: { mimeType: image.mimeType, data: image.image } },
+        ],
       },
-    );
-    body = await response.text();
-  } catch (error) {
-    console.error("Garment photo could not be read", error);
-    return { ok: false, failure: "provider-error" };
-  } finally {
-    clearTimeout(timer);
+    ],
+    generationConfig: {
+      temperature: 0,
+      responseMimeType: "application/json",
+      responseSchema: GARMENT_RESPONSE_SCHEMA,
+    },
+  });
+
+  // One clock for every attempt, so a retry can never push the call past the
+  // budget the route and the browser both rely on.
+  const deadline = Date.now() + timeoutMs;
+
+  let answer: ProviderAnswer | null = null;
+  let lastError: unknown;
+
+  for (let attempt = 1; attempt <= PROVIDER_ATTEMPTS; attempt += 1) {
+    const remaining = deadline - Date.now();
+
+    if (remaining <= 0) break;
+    if (attempt > 1 && remaining < RETRY_MIN_MS) break;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), remaining);
+
+    try {
+      answer = await postToProvider(
+        fetcher,
+        url,
+        apiKey,
+        payload,
+        controller.signal,
+      );
+      break;
+    } catch (error) {
+      lastError = error;
+    } finally {
+      clearTimeout(timer);
+    }
   }
+
+  if (!answer) {
+    console.error("Garment photo could not be read", lastError);
+    return { ok: false, failure: "provider-error" };
+  }
+
+  const { response, body } = answer;
 
   if (response.status === 429) return { ok: false, failure: "rate-limited" };
 

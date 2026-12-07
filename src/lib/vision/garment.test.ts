@@ -258,19 +258,69 @@ describe("analyzeGarmentImage", () => {
     }
   });
 
-  it("reports a transport failure instead of throwing", async () => {
+  it("retries once when the connection drops, then succeeds", async () => {
+    const fetcher = vi
+      .fn<GarmentFetcher>()
+      .mockRejectedValueOnce(new TypeError("network down"))
+      .mockResolvedValueOnce(draftReply());
+
+    await expect(
+      analyzeGarmentImage(photo, { apiKey: "test-key", fetcher }),
+    ).resolves.toEqual({ ok: true, draft: solidReply });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("gives up after one retry instead of looping", async () => {
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);
     const fetcher = vi.fn<GarmentFetcher>(async () => {
-      throw new Error("network down");
+      throw new TypeError("network down");
     });
 
     try {
       await expect(
         analyzeGarmentImage(photo, { apiKey: "test-key", fetcher }),
       ).resolves.toEqual({ ok: false, failure: "provider-error" });
-      expect(consoleError).toHaveBeenCalled();
+      expect(fetcher).toHaveBeenCalledTimes(2);
+      expect(consoleError).toHaveBeenCalledWith(
+        "Garment photo could not be read",
+        expect.any(TypeError),
+      );
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
+  it("does not retry a provider answer, only a dropped connection", async () => {
+    const fetcher = vi.fn<GarmentFetcher>(
+      async () => new Response("upstream exploded", { status: 500 }),
+    );
+
+    await expect(
+      analyzeGarmentImage(photo, { apiKey: "test-key", fetcher }),
+    ).resolves.toEqual({ ok: false, failure: "provider-error" });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips the retry when there is no budget left for it", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const fetcher = vi.fn<GarmentFetcher>(async () => {
+      throw new TypeError("network down");
+    });
+
+    try {
+      await expect(
+        analyzeGarmentImage(photo, {
+          apiKey: "test-key",
+          fetcher,
+          timeoutMs: 1_000,
+        }),
+      ).resolves.toEqual({ ok: false, failure: "provider-error" });
+      // A retry started here would abort on arrival, so it is not started.
+      expect(fetcher).toHaveBeenCalledTimes(1);
     } finally {
       consoleError.mockRestore();
     }

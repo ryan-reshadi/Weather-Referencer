@@ -1,26 +1,26 @@
 {
   "total": {
     "lines": {
-      "total": 893,
-      "covered": 893,
+      "total": 904,
+      "covered": 904,
       "skipped": 0,
       "pct": 100
     },
     "statements": {
-      "total": 965,
-      "covered": 965,
+      "total": 977,
+      "covered": 977,
       "skipped": 0,
       "pct": 100
     },
     "functions": {
-      "total": 273,
-      "covered": 273,
+      "total": 275,
+      "covered": 275,
       "skipped": 0,
       "pct": 100
     },
     "branches": {
-      "total": 772,
-      "covered": 772,
+      "total": 776,
+      "covered": 776,
       "skipped": 0,
       "pct": 100
     },
@@ -293,26 +293,26 @@
   },
   "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\app\\api\\locations\\route.ts": {
     "lines": {
-      "total": 37,
-      "covered": 37,
+      "total": 46,
+      "covered": 46,
       "skipped": 0,
       "pct": 100
     },
     "functions": {
-      "total": 7,
-      "covered": 7,
+      "total": 9,
+      "covered": 9,
       "skipped": 0,
       "pct": 100
     },
     "statements": {
-      "total": 39,
-      "covered": 39,
+      "total": 49,
+      "covered": 49,
       "skipped": 0,
       "pct": 100
     },
     "branches": {
-      "total": 25,
-      "covered": 25,
+      "total": 29,
+      "covered": 29,
       "skipped": 0,
       "pct": 100
     }
@@ -1177,8 +1177,8 @@
   },
   "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\weather\\location-search.ts": {
     "lines": {
-      "total": 6,
-      "covered": 6,
+      "total": 8,
+      "covered": 8,
       "skipped": 0,
       "pct": 100
     },
@@ -1189,8 +1189,8 @@
       "pct": 100
     },
     "statements": {
-      "total": 6,
-      "covered": 6,
+      "total": 8,
+      "covered": 8,
       "skipped": 0,
       "pct": 100
     },

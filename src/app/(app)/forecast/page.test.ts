@@ -1,0 +1,148 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ClothingItem } from "@/lib/clothing";
+import type { Forecast } from "@/lib/weather/types";
+import { WeatherError } from "@/lib/weather/errors";
+
+const mocks = vi.hoisted(() => ({
+  requireSession: vi.fn(),
+  getWardrobe: vi.fn(),
+  getForecast: vi.fn(),
+  recommendOutfits: vi.fn(),
+  workspace: vi.fn<(props: Record<string, unknown>) => string>(() => "workspace"),
+  locationSearch: vi.fn<(props: Record<string, unknown>) => string>(() => "search"),
+}));
+
+vi.mock("@/lib/session", () => ({ requireSession: mocks.requireSession }));
+vi.mock("@/lib/data/wardrobe", () => ({ getWardrobe: mocks.getWardrobe }));
+vi.mock("@/lib/weather/open-meteo", () => ({
+  getForecast: mocks.getForecast,
+}));
+vi.mock("@/lib/recommendation/engine", () => ({
+  recommendOutfits: mocks.recommendOutfits,
+}));
+vi.mock("@/components/forecast/forecast-workspace", () => ({
+  ForecastWorkspace: mocks.workspace,
+}));
+vi.mock("@/components/location-search", () => ({
+  LocationSearch: mocks.locationSearch,
+}));
+
+import ForecastPage from "./page";
+
+const FORECAST: Forecast = {
+  timezone: "America/New_York",
+  days: [
+    {
+      date: "2026-12-06",
+      weatherCode: 1,
+      condition: "Mainly clear",
+      icon: "partly-cloudy",
+      tempMaxC: 12,
+      tempMinC: 4,
+      feelsLikeMaxC: 11,
+      feelsLikeMinC: 2,
+      humidityMean: 55,
+      rainChance: 10,
+      precipitationMm: 0,
+      windMaxKmh: 12,
+      windGustKmh: 20,
+      uvMax: 2,
+      timezone: "America/New_York",
+    },
+  ],
+};
+
+const ITEM: ClothingItem = {
+  id: "item-1",
+  name: "Cotton tee",
+  type: "t-shirt",
+  category: "top",
+  descriptors: [],
+  description: "",
+};
+
+const RECOMMENDATIONS = {
+  days: [
+    {
+      day: FORECAST.days[0],
+      outfits: [],
+      summary: "A light layer is enough.",
+      warnings: [],
+    },
+  ],
+  wardrobeCount: 1,
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.requireSession.mockResolvedValue({ user: { id: "user-1" } });
+  mocks.getWardrobe.mockResolvedValue([]);
+  mocks.getForecast.mockResolvedValue(FORECAST);
+  mocks.recommendOutfits.mockReturnValue(RECOMMENDATIONS);
+});
+
+async function renderPage(params: Record<string, string | string[]> = {}) {
+  const page = await ForecastPage({ searchParams: Promise.resolve(params) });
+  return renderToStaticMarkup(page);
+}
+
+describe("ForecastPage", () => {
+  it("shows the empty wardrobe state until a location is chosen", async () => {
+    const html = await renderPage();
+
+    expect(html).toContain("Where are you headed?");
+    expect(html).toContain("Build your wardrobe");
+    expect(html).toContain("0 pieces");
+    expect(mocks.getForecast).not.toHaveBeenCalled();
+    expect(mocks.workspace).not.toHaveBeenCalled();
+    expect(mocks.requireSession).toHaveBeenCalled();
+    expect(mocks.getWardrobe).toHaveBeenCalledWith("user-1");
+  });
+
+  it("shows a recoverable message when the forecast service fails", async () => {
+    mocks.getForecast.mockRejectedValueOnce(
+      new WeatherError("The weather service could not be reached."),
+    );
+
+    const html = await renderPage({
+      lat: "40.6501",
+      lon: "-73.94958",
+      label: "Brooklyn, NY",
+    });
+
+    expect(html).toContain("We could not load that forecast.");
+    expect(html).toContain("The weather service could not be reached.");
+    expect(html).toContain("Start over");
+    expect(mocks.workspace).not.toHaveBeenCalled();
+  });
+
+  it("passes the forecast, wardrobe count, and label to the workspace", async () => {
+    mocks.getWardrobe.mockResolvedValue([ITEM]);
+
+    const html = await renderPage({
+      lat: "40.6501",
+      lon: "-73.94958",
+      label: "Brooklyn, NY",
+    });
+
+    expect(html).toContain("workspace");
+    expect(mocks.recommendOutfits).toHaveBeenCalledWith(FORECAST.days, [ITEM]);
+    expect(mocks.workspace.mock.calls[0]?.[0]).toMatchObject({
+      forecast: FORECAST,
+      recommendations: RECOMMENDATIONS,
+      locationLabel: "Brooklyn, NY",
+      wardrobeCount: 1,
+    });
+  });
+
+  it("caps an overlong location label at 120 characters", async () => {
+    const label = "A".repeat(140);
+
+    await renderPage({ lat: "40.6501", lon: "-73.94958", label });
+
+    expect(mocks.workspace.mock.calls[0]?.[0]).toMatchObject({
+      locationLabel: "A".repeat(120),
+    });
+  });
+});

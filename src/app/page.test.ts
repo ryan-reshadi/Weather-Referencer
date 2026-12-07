@@ -100,6 +100,29 @@ describe("Home", () => {
     });
   });
 
+  it("explains a failed Google round-trip from the query string", async () => {
+    const html = await renderHome({ error: "account_not_linked" });
+
+    expect(html).toContain('role="alert"');
+    expect(html).toContain(
+      "An account with this email already exists but is not connected to Google.",
+    );
+  });
+
+  it("uses a generic sentence for an unrecognized OAuth error", async () => {
+    const html = await renderHome({ error: "surprise" });
+
+    expect(html).toContain(
+      "Sign-in with Google did not complete. Try again, or use your email and password.",
+    );
+  });
+
+  it("shows no notice when the round-trip did not fail", async () => {
+    const html = await renderHome();
+
+    expect(html).not.toContain('role="alert"');
+  });
+
   it("redirects a signed-in visitor to the requested destination", async () => {
     mocks.getSession.mockResolvedValue({ user: { id: "user-1" } });
 

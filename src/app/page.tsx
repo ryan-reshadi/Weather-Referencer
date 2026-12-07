@@ -6,6 +6,7 @@ import { AuthForm } from "@/components/auth-form";
 import { SignInButton } from "@/components/sign-in-button";
 import { WeatherIcon } from "@/components/weather-icon";
 import { googleConfigured } from "@/lib/auth";
+import { oauthErrorMessage } from "@/lib/oauth-errors";
 import { safeCallbackPath } from "@/lib/routing";
 import { firstParam } from "@/lib/search-params";
 import { getSession } from "@/lib/session";
@@ -32,6 +33,7 @@ const FEATURES = [
 ];
 
 type SearchParams = {
+  error?: string | string[];
   next?: string | string[];
 };
 
@@ -42,6 +44,7 @@ export default async function Home({
 }) {
   const params = await searchParams;
   const callbackURL = safeCallbackPath(firstParam(params.next));
+  const oauthError = oauthErrorMessage(firstParam(params.error));
   const session = await getSession();
 
   if (session) {
@@ -83,6 +86,15 @@ export default async function Home({
 
           <div id="sign-in" className="mt-8 max-w-md scroll-mt-24">
             <div className="surface p-5 sm:p-6">
+              {oauthError && (
+                <p
+                  role="alert"
+                  className="mb-5 rounded-xl border border-danger/30 bg-danger/5 px-3.5 py-3 text-xs leading-5 text-danger"
+                >
+                  {oauthError}
+                </p>
+              )}
+
               {googleConfigured && (
                 <>
                   <SignInButton

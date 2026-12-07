@@ -4,10 +4,13 @@ import { AlertTriangle, ArrowRight, MapPin, Shirt, Sparkles } from "lucide-react
 import { ForecastWorkspace } from "@/components/forecast/forecast-workspace";
 import { LocationSearch } from "@/components/location-search";
 import { getWardrobe } from "@/lib/data/wardrobe";
+import {
+  readForecastTarget,
+  wardrobeSummary,
+  type ForecastSearchParams,
+} from "@/lib/forecast/view";
 import { recommendOutfits } from "@/lib/recommendation/engine";
-import { firstParam } from "@/lib/search-params";
 import { requireSession } from "@/lib/session";
-import { parseCoordinates } from "@/lib/weather/coordinates";
 import { weatherErrorMessage } from "@/lib/weather/errors";
 import { getForecast } from "@/lib/weather/open-meteo";
 import type { Forecast } from "@/lib/weather/types";
@@ -16,31 +19,20 @@ export const metadata: Metadata = {
   title: "Forecast",
 };
 
-type SearchParams = {
-  lat?: string | string[];
-  lon?: string | string[];
-  label?: string | string[];
-};
-
 export default async function ForecastPage({
   searchParams,
 }: {
-  searchParams: Promise<SearchParams>;
+  searchParams: Promise<ForecastSearchParams>;
 }) {
   const session = await requireSession();
-  const params = await searchParams;
-  const coordinates = parseCoordinates(
-    firstParam(params.lat),
-    firstParam(params.lon),
-  );
-  const labelValue = firstParam(params.label);
-
+  const target = readForecastTarget(await searchParams);
   const wardrobe = await getWardrobe(session.user.id);
-  const label = labelValue?.slice(0, 120) || "Selected location";
 
-  if (!coordinates) {
+  if (!target) {
     return <ChooseLocation wardrobeCount={wardrobe.length} />;
   }
+
+  const { coordinates, label } = target;
 
   let forecast: Forecast;
 
@@ -112,6 +104,8 @@ export default async function ForecastPage({
 }
 
 function ChooseLocation({ wardrobeCount }: { wardrobeCount: number }) {
+  const summary = wardrobeSummary(wardrobeCount);
+
   return (
     <div className="fade-up">
       <div className="max-w-2xl">
@@ -145,19 +139,17 @@ function ChooseLocation({ wardrobeCount }: { wardrobeCount: number }) {
                 <p className="text-sm font-semibold">Your wardrobe</p>
               </div>
               <span className="numeric rounded-full border border-line px-2.5 py-1 text-xs font-semibold text-ink-soft">
-                {wardrobeCount} {wardrobeCount === 1 ? "piece" : "pieces"}
+                {summary.countLabel}
               </span>
             </div>
             <p className="mt-2 max-w-md text-sm leading-6 text-ink-soft">
-              {wardrobeCount > 0
-                ? "Your pieces are ready. A location is all the forecast needs."
-                : "Add a few pieces now, or choose a location and see the weather first."}
+              {summary.hint}
             </p>
             <Link
               href="/wardrobe"
               className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-sky-deep hover:underline"
             >
-              {wardrobeCount > 0 ? "Open wardrobe" : "Build your wardrobe"}
+              {summary.actionLabel}
               <ArrowRight aria-hidden="true" className="size-4" />
             </Link>
           </div>

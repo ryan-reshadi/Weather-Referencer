@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { AlertTriangle, Camera, Check, Plus, X } from "lucide-react";
+import { AlertTriangle, Camera, Check, Info, Plus, X } from "lucide-react";
 import {
   CATEGORY_BY_TYPE,
   CATEGORY_LABELS,
@@ -34,6 +34,10 @@ import type { GarmentDraft } from "@/lib/vision/contract";
 
 const INITIAL_STATE: ClothingActionState = { ok: false };
 const MAX_DESCRIPTORS = 8;
+
+/** A draft can be right about the garment and still carry no tags to score. */
+const EMPTY_DESCRIPTORS_NOTICE =
+  "The photo didn't show anything we could tag. Add the descriptors you know so weather matching has something to work with.";
 
 function cleanTag(value: string) {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
@@ -65,6 +69,7 @@ export function ClothingFormDialog({
   const [tagError, setTagError] = useState("");
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState("");
+  const [descriptorNotice, setDescriptorNotice] = useState("");
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -79,6 +84,7 @@ export function ClothingFormDialog({
 
   function toggleDescriptor(descriptor: string) {
     setTagError("");
+    setDescriptorNotice("");
 
     if (descriptors.includes(descriptor)) {
       setDescriptors(descriptors.filter((value) => value !== descriptor));
@@ -113,6 +119,7 @@ export function ClothingFormDialog({
     setDescriptors((current) => [...current, tag]);
     setCustomTag("");
     setTagError("");
+    setDescriptorNotice("");
   }
 
   function changeType(next: ClothingType) {
@@ -153,6 +160,9 @@ export function ClothingFormDialog({
     setDescriptors(draft.descriptors);
     setDescription(draft.description);
     setTagError("");
+    setDescriptorNotice(
+      draft.descriptors.length === 0 ? EMPTY_DESCRIPTORS_NOTICE : "",
+    );
     nameRef.current?.focus();
   }
 
@@ -386,6 +396,15 @@ export function ClothingFormDialog({
             Pick the words that sound like this piece. They help with warmth,
             rain, wind, and breathability.
           </p>
+          {descriptorNotice && (
+            <p
+              role="status"
+              className="mt-3 flex items-start gap-2 rounded-xl border border-line-strong bg-paper-deep px-3 py-2.5 text-xs leading-5 text-ink-soft"
+            >
+              <Info aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+              {descriptorNotice}
+            </p>
+          )}
           <div className="mt-3 flex flex-wrap gap-1.5">
             {DESCRIPTOR_PRESETS.map((descriptor) => {
               const selected = descriptors.includes(descriptor);

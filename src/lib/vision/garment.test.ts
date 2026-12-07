@@ -173,6 +173,12 @@ describe("the prompt and response schema", () => {
     expect(GARMENT_INSTRUCTION).toContain("out of frame");
   });
 
+  it("asks for the cues a camera can judge when the fabric is not visible", () => {
+    expect(GARMENT_INSTRUCTION).toContain("empty list");
+    expect(GARMENT_INSTRUCTION).toContain("loose");
+    expect(GARMENT_INSTRUCTION).toContain("bulk");
+  });
+
   it("asks for a three-quarter sleeve instead of rounding it", () => {
     expect(GARMENT_INSTRUCTION).toContain("three-quarter sleeve");
     expect(GARMENT_INSTRUCTION).toContain("forearm");

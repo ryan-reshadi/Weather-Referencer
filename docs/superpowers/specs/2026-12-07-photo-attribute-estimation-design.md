@@ -75,6 +75,14 @@ scoring and the database schema are untouched.
 - `clothing-form-dialog.tsx` — a photo drop zone in create mode, a "Reading the
   garment…" state, an alert on failure, and `applyDraft()`.
 
+### A visible cue instead of an empty draft
+
+Dark jackets and trench coats came back with no descriptors, which leaves the
+engine on the type's base numbers alone. The instruction now asks first for the
+cues a camera can actually judge — fit, bulk and sleeve length — and the dialog
+shows a `role="status"` note when a draft still arrives with none, so the person
+knows to add the tags by hand. Nothing is filled in for them, and nothing saves.
+
 ### Trust boundary
 
 The model's reply is untrusted. `toGarmentDraft()` accepts only types and

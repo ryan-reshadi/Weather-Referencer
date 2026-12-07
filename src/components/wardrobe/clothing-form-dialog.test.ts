@@ -388,6 +388,28 @@ describe("ClothingFormDialog photo capture", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("flags a draft that came back without any descriptors", async () => {
+    mocks.requestGarmentDraft.mockResolvedValueOnce({
+      ok: true,
+      draft: {
+        name: "Dark trench coat",
+        type: "coat",
+        descriptors: [],
+        description: "Dark twill, hard to judge from this angle.",
+      },
+    });
+    renderDialog();
+
+    upload();
+
+    const notice = await screen.findByRole("status");
+    expect(notice.textContent).toContain("Add the descriptors you know");
+
+    fireEvent.click(screen.getByRole("button", { name: "thick" }));
+
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   it("shows the reader's message and keeps the form usable", async () => {
     mocks.requestGarmentDraft.mockResolvedValueOnce({
       ok: false,

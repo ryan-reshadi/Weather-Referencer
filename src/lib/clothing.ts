@@ -171,8 +171,6 @@ export type ClothingItem = {
   category: ClothingCategory;
   descriptors: string[];
   description: string;
-  createdAt?: string;
-  updatedAt?: string;
 };
 
 export function resolveCategory(

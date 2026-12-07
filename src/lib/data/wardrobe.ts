@@ -12,7 +12,14 @@ import { clothingItems } from "@/lib/db/schema";
 
 export async function getWardrobe(userId: string): Promise<ClothingItem[]> {
   const rows = await db
-    .select()
+    .select({
+      id: clothingItems.id,
+      name: clothingItems.name,
+      type: clothingItems.type,
+      category: clothingItems.category,
+      descriptors: clothingItems.descriptors,
+      description: clothingItems.description,
+    })
     .from(clothingItems)
     .where(eq(clothingItems.userId, userId))
     .orderBy(asc(clothingItems.category), asc(clothingItems.name));
@@ -25,7 +32,5 @@ export async function getWardrobe(userId: string): Promise<ClothingItem[]> {
       CATEGORY_BY_TYPE[row.type as ClothingType],
     descriptors: row.descriptors,
     description: row.description,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
   }));
 }

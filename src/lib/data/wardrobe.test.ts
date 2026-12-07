@@ -37,18 +37,15 @@ describe("getWardrobe", () => {
     ]);
   });
 
-  it("maps database rows into clothing items with ISO timestamps", async () => {
+  it("maps database rows into clothing items", async () => {
     mocks.orderBy.mockResolvedValue([
       {
         id: "item-1",
-        userId: "user-1",
         name: "Blue jeans",
         type: "jeans",
         category: "bottom",
         descriptors: ["denim", "thick"],
         description: "Straight-leg denim.",
-        createdAt: new Date("2026-12-06T10:00:00.000Z"),
-        updatedAt: new Date("2026-12-07T11:30:00.000Z"),
       },
     ]);
 
@@ -60,8 +57,6 @@ describe("getWardrobe", () => {
         category: "bottom",
         descriptors: ["denim", "thick"],
         description: "Straight-leg denim.",
-        createdAt: "2026-12-06T10:00:00.000Z",
-        updatedAt: "2026-12-07T11:30:00.000Z",
       },
     ]);
   });
@@ -70,14 +65,11 @@ describe("getWardrobe", () => {
     mocks.orderBy.mockResolvedValue([
       {
         id: "item-2",
-        userId: "user-1",
         name: "Rain shell",
         type: "rain-shell",
         category: null,
         descriptors: [],
         description: "",
-        createdAt: new Date("2026-12-06T10:00:00.000Z"),
-        updatedAt: new Date("2026-12-06T10:00:00.000Z"),
       },
     ]);
 

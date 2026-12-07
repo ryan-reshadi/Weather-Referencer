@@ -178,6 +178,15 @@ describe("LocationSearch search", () => {
     expect(await screen.findByText("2 places found.")).toBeTruthy();
   });
 
+  it("names a single match in the singular", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, { results: [london] }));
+    render(createElement(LocationSearch));
+
+    type("lon");
+
+    expect(await screen.findByText("1 place found.")).toBeTruthy();
+  });
+
   it("drops an in-flight request when the query changes", async () => {
     fetchMock.mockImplementationOnce(
       (_url: string, init: RequestInit) =>

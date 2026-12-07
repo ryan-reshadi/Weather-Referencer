@@ -237,7 +237,7 @@ export function LocationSearch({
         {loading
           ? "Searching for places."
           : open
-            ? `${results.length} places found.`
+            ? `${results.length} ${results.length === 1 ? "place" : "places"} found.`
             : ""}
       </p>
 

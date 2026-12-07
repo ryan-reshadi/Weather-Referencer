@@ -19,8 +19,6 @@ export function SignInButton({
   const [error, setError] = useState("");
 
   async function signIn() {
-    if (!configured || loading) return;
-
     setError("");
     setLoading(true);
 

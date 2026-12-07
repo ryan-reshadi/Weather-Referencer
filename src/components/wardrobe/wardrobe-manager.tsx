@@ -271,7 +271,8 @@ function WardrobeCard({
   onCancelDelete: () => void;
   onDelete: () => void;
 }) {
-  const profile = profileItem(item);
+  // Profiling runs keyword regexes; keep it off the path of every keystroke.
+  const profile = useMemo(() => profileItem(item), [item]);
 
   return (
     <article className="surface-flat flex flex-col p-5">

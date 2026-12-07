@@ -12,6 +12,19 @@ export function isValidCoordinates(latitude: number, longitude: number) {
   );
 }
 
+/** Weather does not need meter precision, and a stable value keeps repeat saves together. */
+const COORDINATE_STEP = 1e4;
+
+export function roundCoordinates({
+  latitude,
+  longitude,
+}: Coordinates): Coordinates {
+  return {
+    latitude: Math.round(latitude * COORDINATE_STEP) / COORDINATE_STEP,
+    longitude: Math.round(longitude * COORDINATE_STEP) / COORDINATE_STEP,
+  };
+}
+
 export function parseCoordinates(
   latitudeValue?: string,
   longitudeValue?: string,

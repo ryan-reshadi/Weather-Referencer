@@ -18,6 +18,7 @@ Search a place, review the forecast, and get up to three ranked outfits per day.
 - Location search by city, town, or full street address, with keyboard navigation; the selected place is stored in the URL.
 - Saved locations per account: save the place you are viewing, jump back to it from the account menu, and manage the list in settings.
 - Wardrobe catalogue with search, category filters, descriptor chips, custom tags, descriptions, edit, and two-step delete.
+- Optional photo capture: drop a photo of a garment and the form fills in a draft type, descriptors, and description you can correct before saving.
 - Deterministic recommendation engine that derives warmth, rain, wind, and breathability from item type, descriptors, and description keywords.
 - Up to three outfit options per day with reasons, warnings, and missing categories.
 - Celsius/Fahrenheit toggle, dark mode, reduced-motion support, and a responsive layout down to 360px.
@@ -47,8 +48,12 @@ Email and password sign-in works without any third-party account, so the app is 
 | `BETTER_AUTH_URL` | Canonical app origin: `http://localhost:3000` locally, `https://weather-referencer.vercel.app` in production. Sign-in follows the host serving the page; this origin is used only when a request arrives without a host. |
 | `GOOGLE_CLIENT_ID` | Google OAuth web client ID. |
 | `GOOGLE_CLIENT_SECRET` | Google OAuth web client secret. |
+| `GEMINI_API_KEY` | Google AI Studio key used to read wardrobe photos. Optional: without it the photo picker explains that it is unavailable and the form works exactly as before. |
+| `GEMINI_MODEL` | Gemini model id for photo reading. Defaults to `gemini-3.5-flash-lite`, which is on the free tier. |
 
 Never commit `.env.local` or paste secrets into client code. On Vercel, set them in **Project → Settings → Environment Variables**.
+
+`GEMINI_API_KEY` is optional. Photo reading uses the Gemini free tier, which costs nothing but is rate limited (Google publishes the exact quota per project in AI Studio) and, outside the EEA, Switzerland and the UK, lets Google use submitted content to improve its products. Photos are sent only to read the garment and are never stored. When the quota runs out the form says so and keeps working.
 
 ## Optional: Google OAuth
 

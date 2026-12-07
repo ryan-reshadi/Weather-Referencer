@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { AlertTriangle, Check, Plus, X } from "lucide-react";
+import { AlertTriangle, Camera, Check, Plus, X } from "lucide-react";
 import {
   CATEGORY_BY_TYPE,
   CATEGORY_LABELS,
@@ -25,6 +25,12 @@ import {
   updateClothingItem,
   type ClothingActionState,
 } from "@/lib/actions/clothing";
+import {
+  preparePhoto,
+  requestGarmentDraft,
+  PHOTO_UNREADABLE,
+} from "@/lib/vision/photo-client";
+import type { GarmentDraft } from "@/lib/vision/garment";
 
 const INITIAL_STATE: ClothingActionState = { ok: false };
 const MAX_DESCRIPTORS = 8;
@@ -57,6 +63,8 @@ export function ClothingFormDialog({
   const [description, setDescription] = useState(item?.description ?? "");
   const [customTag, setCustomTag] = useState("");
   const [tagError, setTagError] = useState("");
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState("");
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -112,6 +120,40 @@ export function ClothingFormDialog({
     if (next !== "other") {
       setCategory(CATEGORY_BY_TYPE[next]);
     }
+  }
+
+  async function readPhoto(file: File) {
+    if (photoBusy) return;
+
+    setPhotoBusy(true);
+    setPhotoError("");
+
+    try {
+      const photo = await preparePhoto(file);
+      const result = await requestGarmentDraft(photo);
+
+      if (!result.ok) {
+        setPhotoError(result.error);
+        return;
+      }
+
+      applyDraft(result.draft);
+    } catch {
+      setPhotoError(PHOTO_UNREADABLE);
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
+
+  /** A starting point only: everything stays editable until the form is saved. */
+  function applyDraft(draft: GarmentDraft) {
+    setName(draft.name);
+    setType(draft.type);
+    setCategory(CATEGORY_BY_TYPE[draft.type]);
+    setDescriptors(draft.descriptors);
+    setDescription(draft.description);
+    setTagError("");
+    nameRef.current?.focus();
   }
 
   const nameError = state.fieldErrors?.name;
@@ -177,6 +219,65 @@ export function ClothingFormDialog({
             <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
             {state.message}
           </p>
+        )}
+
+        {!item && (
+          <div className="mt-5">
+            <input
+              id="item-photo"
+              type="file"
+              accept="image/*"
+              disabled={photoBusy}
+              className="sr-only"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                // Reset so the same photo can be picked again after an error.
+                event.target.value = "";
+                if (file) void readPhoto(file);
+              }}
+            />
+            <label
+              htmlFor="item-photo"
+              aria-busy={photoBusy}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => {
+                event.preventDefault();
+                const file = event.dataTransfer.files?.[0];
+                if (file) void readPhoto(file);
+              }}
+              className={`flex items-center gap-3 rounded-2xl border border-dashed px-4 py-3.5 transition-colors ${
+                photoBusy
+                  ? "cursor-progress border-line bg-paper-deep text-ink-faint"
+                  : "cursor-pointer border-line bg-paper text-ink-soft hover:border-line-strong hover:bg-paper-deep hover:text-ink"
+              }`}
+            >
+              <span className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-paper-raised">
+                <Camera aria-hidden="true" className="size-4" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold">
+                  {photoBusy ? "Reading the garment…" : "Use a photo"}
+                </span>
+                <span className="block text-xs leading-5 text-ink-faint">
+                  {photoBusy
+                    ? "This takes a few seconds."
+                    : "Drop a photo, or pick one. We fill in what we can see — check it before saving."}
+                </span>
+              </span>
+            </label>
+            {photoError && (
+              <p
+                role="alert"
+                className="mt-2 flex items-start gap-2 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2.5 text-sm text-danger"
+              >
+                <AlertTriangle
+                  aria-hidden="true"
+                  className="mt-0.5 size-4 shrink-0"
+                />
+                {photoError}
+              </p>
+            )}
+          </div>
         )}
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2">

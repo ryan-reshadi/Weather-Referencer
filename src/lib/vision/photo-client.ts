@@ -1,0 +1,123 @@
+import { CLOTHING_PHOTO_TYPES, type GarmentDraft } from "@/lib/vision/garment";
+
+export type PreparedPhoto = {
+  image: string;
+  mimeType: "image/jpeg";
+};
+
+export type PhotoResult =
+  | { ok: true; draft: GarmentDraft }
+  | { ok: false; error: string };
+
+export const PHOTO_UNREADABLE =
+  "We couldn't read that photo. Add this piece by hand.";
+export const PHOTO_RETRY =
+  "We couldn't reach the photo reader. Add this piece by hand.";
+
+/** Vision does not need more than this, and it keeps the request near 120KB. */
+const MAX_EDGE = 1024;
+const JPEG_QUALITY = 0.8;
+
+function readBase64(dataUrl: string) {
+  const comma = dataUrl.indexOf(",");
+
+  return comma === -1 ? "" : dataUrl.slice(comma + 1);
+}
+
+/**
+ * Downscales in the browser so the request stays small: the form posts the
+ * result through a route handler instead of hitting a Server Action's 1MB cap.
+ * Throws for anything the browser cannot decode, including most HEIC files.
+ */
+export async function preparePhoto(file: File): Promise<PreparedPhoto> {
+  if (!file.type.startsWith("image/")) throw new Error(PHOTO_UNREADABLE);
+
+  let bitmap: ImageBitmap;
+
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error(PHOTO_UNREADABLE);
+  }
+
+  try {
+    const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error(PHOTO_UNREADABLE);
+
+    context.drawImage(bitmap, 0, 0, width, height);
+
+    const image = readBase64(canvas.toDataURL("image/jpeg", JPEG_QUALITY));
+    if (!image) throw new Error(PHOTO_UNREADABLE);
+
+    return { image, mimeType: "image/jpeg" };
+  } finally {
+    bitmap.close();
+  }
+}
+
+function readDraft(payload: unknown): GarmentDraft | null {
+  if (!payload || typeof payload !== "object") return null;
+
+  const draft = (payload as { draft?: unknown }).draft;
+  if (!draft || typeof draft !== "object") return null;
+
+  const candidate = draft as Record<string, unknown>;
+  const { name, type, description } = candidate;
+
+  if (typeof name !== "string" || name.length < 2) return null;
+  if (typeof type !== "string") return null;
+  if (!(CLOTHING_PHOTO_TYPES as readonly string[]).includes(type)) return null;
+
+  const descriptors = Array.isArray(candidate.descriptors)
+    ? candidate.descriptors.filter((value): value is string => typeof value === "string")
+    : [];
+
+  return {
+    name,
+    type: type as GarmentDraft["type"],
+    descriptors,
+    description: typeof description === "string" ? description : "",
+  };
+}
+
+function readError(payload: unknown) {
+  if (!payload || typeof payload !== "object") return null;
+
+  const error = (payload as { error?: unknown }).error;
+
+  return typeof error === "string" && error ? error : null;
+}
+
+/** Posts the photo and returns either a draft or a message meant for the form. */
+export async function requestGarmentDraft(
+  photo: PreparedPhoto,
+): Promise<PhotoResult> {
+  let response: Response;
+
+  try {
+    response = await fetch("/api/wardrobe/analyze", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(photo),
+    });
+  } catch {
+    return { ok: false, error: PHOTO_RETRY };
+  }
+
+  const payload = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    return { ok: false, error: readError(payload) ?? PHOTO_UNREADABLE };
+  }
+
+  const draft = readDraft(payload);
+
+  return draft ? { ok: true, draft } : { ok: false, error: PHOTO_UNREADABLE };
+}

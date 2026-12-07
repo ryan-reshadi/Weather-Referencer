@@ -7,9 +7,23 @@ const mocks = vi.hoisted(() => ({
   createClothingItem: vi.fn(),
   updateClothingItem: vi.fn(),
   deleteClothingItem: vi.fn(),
+  preparePhoto: vi.fn(),
+  requestGarmentDraft: vi.fn(),
 }));
 
-vi.mock("@/lib/actions/clothing", () => mocks);
+vi.mock("@/lib/actions/clothing", () => ({
+  createClothingItem: mocks.createClothingItem,
+  updateClothingItem: mocks.updateClothingItem,
+  deleteClothingItem: mocks.deleteClothingItem,
+}));
+
+// The photo seams are mocked, so these tests never decode an image or hit the network.
+vi.mock("@/lib/vision/photo-client", () => ({
+  preparePhoto: mocks.preparePhoto,
+  requestGarmentDraft: mocks.requestGarmentDraft,
+  PHOTO_UNREADABLE: "We couldn't read that photo. Add this piece by hand.",
+  PHOTO_RETRY: "We couldn't reach the photo reader. Add this piece by hand.",
+}));
 
 import type { ClothingItem } from "@/lib/clothing";
 import { ClothingFormDialog } from "./clothing-form-dialog";
@@ -50,6 +64,19 @@ beforeAll(() => {
 beforeEach(() => {
   mocks.createClothingItem.mockResolvedValue({ ok: true, itemId: "new" });
   mocks.updateClothingItem.mockResolvedValue({ ok: true, itemId: sweater.id });
+  mocks.preparePhoto.mockResolvedValue({
+    image: "aGVsbG8=",
+    mimeType: "image/jpeg",
+  });
+  mocks.requestGarmentDraft.mockResolvedValue({
+    ok: true,
+    draft: {
+      name: "Olive rain shell",
+      type: "rain-shell",
+      descriptors: ["waterproof", "windproof"],
+      description: "Packable shell with taped seams.",
+    },
+  });
 });
 
 afterEach(() => {
@@ -319,5 +346,112 @@ describe("ClothingFormDialog closing", () => {
 
     expect(onClose).toHaveBeenCalledTimes(4);
     expect(cancel.defaultPrevented).toBe(true);
+  });
+});
+
+describe("ClothingFormDialog photo capture", () => {
+  function upload(file = new File(["photo"], "shirt.jpg", { type: "image/jpeg" })) {
+    const input = document.querySelector("#item-photo") as HTMLInputElement;
+    if (!input) throw new Error("photo input not rendered");
+    fireEvent.change(input, { target: { files: [file] } });
+  }
+
+  it("offers a photo only when adding a new piece", () => {
+    renderDialog();
+    expect(screen.getByText("Use a photo")).toBeTruthy();
+
+    cleanup();
+    renderDialog({ item: sweater });
+    expect(screen.queryByText("Use a photo")).toBeNull();
+  });
+
+  it("fills the form from the draft and leaves it editable", async () => {
+    renderDialog();
+
+    upload();
+
+    await waitFor(() => {
+      expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe(
+        "Olive rain shell",
+      );
+    });
+    expect((screen.getByLabelText("Type") as HTMLSelectElement).value).toBe(
+      "rain-shell",
+    );
+    expect(
+      screen.getByRole("button", { name: "waterproof" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(
+      (screen.getByLabelText(/Description/) as HTMLTextAreaElement).value,
+    ).toBe("Packable shell with taped seams.");
+    expect(screen.getByText("Outerwear")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("shows the reader's message and keeps the form usable", async () => {
+    mocks.requestGarmentDraft.mockResolvedValueOnce({
+      ok: false,
+      error:
+        "Too many photo reads for today. Add this piece by hand, or try again tomorrow.",
+    });
+    renderDialog();
+
+    upload();
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert").textContent).toBe(
+        "Too many photo reads for today. Add this piece by hand, or try again tomorrow.",
+      );
+    });
+    expect(screen.getByText("Use a photo")).toBeTruthy();
+    expect(
+      (screen.getByLabelText("Name") as HTMLInputElement).disabled,
+    ).toBe(false);
+    expect(screen.getByText("Add to wardrobe")).toBeTruthy();
+  });
+
+  it("explains a photo the browser cannot decode", async () => {
+    mocks.preparePhoto.mockRejectedValueOnce(new Error("decode failed"));
+    renderDialog();
+
+    upload(new File(["photo"], "shirt.heic", { type: "image/heic" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert").textContent).toBe(
+        "We couldn't read that photo. Add this piece by hand.",
+      );
+    });
+  });
+
+  it("says it is reading while the photo is in flight", async () => {
+    let settle!: (value: unknown) => void;
+    mocks.requestGarmentDraft.mockReturnValueOnce(
+      new Promise((resolve) => {
+        settle = resolve;
+      }),
+    );
+    renderDialog();
+
+    upload();
+
+    expect(await screen.findByText("Reading the garment…")).toBeTruthy();
+
+    settle({ ok: false, error: "No clear garment in that photo." });
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert").textContent).toBe(
+        "No clear garment in that photo.",
+      );
+    });
+    expect(screen.getByText("Use a photo")).toBeTruthy();
+  });
+
+  it("does not let a photo overwrite a piece being edited", () => {
+    renderDialog({ item: sweater });
+
+    expect(
+      (screen.getByLabelText("Name") as HTMLInputElement).value,
+    ).toBe("Wool sweater");
+    expect(document.querySelector("#item-photo")).toBeNull();
   });
 });

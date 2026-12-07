@@ -60,8 +60,8 @@ export function SignInButton({
 
       {!configured && showNote && (
         <p className="mt-3 max-w-sm text-xs leading-5 text-ink-faint">
-          Google sign-in is not configured in this environment yet. Add the
-          OAuth client ID and secret to enable it.
+          Google sign-in is not configured in this environment yet. Set
+          GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, then restart the server.
         </p>
       )}
 

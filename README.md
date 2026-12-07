@@ -34,7 +34,7 @@ npm run dev
 
 Open <http://localhost:3000>.
 
-Google sign-in is disabled with a visible note until both Google credentials are present. The rest of the app can be run locally without them, but protected routes require a signed-in session.
+Google sign-in is disabled with a visible note until both Google credentials are present. The rest of the app can be run locally without them, but protected routes require a signed-in session. Restart the server after adding them: the provider list is read at startup, so a running dev server keeps serving the old state.
 
 ## Environment variables
 

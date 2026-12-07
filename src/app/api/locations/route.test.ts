@@ -193,3 +193,118 @@ describe("GET /api/locations without a query", () => {
     expect(mocks.searchLocations).not.toHaveBeenCalled();
   });
 });
+
+describe("GET /api/locations deadlines", () => {
+  function hanging<T>() {
+    let resolve!: (value: T) => void;
+    const promise = new Promise<T>((settle) => {
+      resolve = settle;
+    });
+
+    return { promise, resolve };
+  }
+
+  const place = {
+    id: 5375480,
+    name: "Mountain View",
+    admin1: "California",
+    country: "United States",
+    countryCode: "US",
+    latitude: 37.38605,
+    longitude: -122.08385,
+    timezone: "America/Los_Angeles",
+  };
+  const address = {
+    id: "N2192620021",
+    name: "1600 Amphitheatre Parkway",
+    admin1: "Mountain View",
+    country: "United States",
+    countryCode: "US",
+    latitude: 37.4217636,
+    longitude: -122.084614,
+    timezone: "auto",
+  };
+
+  it("answers with place results when the address lookup outlasts the deadline", async () => {
+    vi.useFakeTimers();
+    const addresses = hanging<unknown[]>();
+
+    try {
+      mocks.searchLocations.mockResolvedValueOnce([place]);
+      mocks.searchAddresses.mockReturnValueOnce(addresses.promise);
+
+      const pending = GET(request());
+      await vi.advanceTimersByTimeAsync(3_000);
+      const response = await pending;
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toEqual({ results: [place] });
+    } finally {
+      addresses.resolve([]);
+      vi.useRealTimers();
+    }
+  });
+
+  it("answers with address results when the place lookup outlasts the deadline", async () => {
+    vi.useFakeTimers();
+    const places = hanging<unknown[]>();
+
+    try {
+      mocks.searchLocations.mockReturnValueOnce(places.promise);
+      mocks.searchAddresses.mockResolvedValueOnce([address]);
+
+      const pending = GET(request());
+      await vi.advanceTimersByTimeAsync(3_000);
+      const response = await pending;
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toEqual({ results: [address] });
+    } finally {
+      places.resolve([]);
+      vi.useRealTimers();
+    }
+  });
+
+  it("reports an unavailable search when no provider answers in time", async () => {
+    vi.useFakeTimers();
+    const places = hanging<unknown[]>();
+    const addresses = hanging<unknown[]>();
+
+    try {
+      mocks.searchLocations.mockReturnValueOnce(places.promise);
+      mocks.searchAddresses.mockReturnValueOnce(addresses.promise);
+
+      const pending = GET(request());
+      await vi.advanceTimersByTimeAsync(3_000);
+      const response = await pending;
+
+      expect(response.status).toBe(502);
+      await expect(response.json()).resolves.toEqual({
+        error: "Location search is temporarily unavailable.",
+      });
+    } finally {
+      places.resolve([]);
+      addresses.resolve([]);
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not report no matches while a provider is still looking", async () => {
+    vi.useFakeTimers();
+    const addresses = hanging<unknown[]>();
+
+    try {
+      mocks.searchLocations.mockResolvedValueOnce([]);
+      mocks.searchAddresses.mockReturnValueOnce(addresses.promise);
+
+      const pending = GET(request());
+      await vi.advanceTimersByTimeAsync(3_000);
+      const response = await pending;
+
+      expect(response.status).toBe(502);
+    } finally {
+      addresses.resolve([]);
+      vi.useRealTimers();
+    }
+  });
+});

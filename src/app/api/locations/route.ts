@@ -8,6 +8,41 @@ import { searchLocations } from "@/lib/weather/open-meteo";
 
 const querySchema = z.string().trim().min(2).max(80);
 
+/** The longest a search may take before it answers with what it already has. */
+const SEARCH_DEADLINE_MS = 3_000;
+
+type SearchOutcome<T> = {
+  settled: boolean;
+  value?: T;
+  error?: unknown;
+};
+
+/** Watches a provider without letting its rejection escape. */
+function observe<T>(promise: Promise<T>) {
+  const outcome: SearchOutcome<T> = { settled: false };
+  const tracking = promise.then(
+    (value) => {
+      outcome.settled = true;
+      outcome.value = value;
+    },
+    (error) => {
+      outcome.settled = true;
+      outcome.error = error;
+    },
+  );
+
+  return { outcome, tracking };
+}
+
+function startDeadline(ms: number) {
+  let timer!: ReturnType<typeof setTimeout>;
+  const expired = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, ms);
+  });
+
+  return { expired, cancel: () => clearTimeout(timer) };
+}
+
 export async function GET(request: Request) {
   const session = await getSessionFromRequest(request);
 
@@ -23,25 +58,35 @@ export async function GET(request: Request) {
   }
 
   try {
-    const [places, addresses] = await Promise.allSettled([
-      searchLocations(parsed.data),
-      searchAddresses(parsed.data),
-    ]);
+    const places = observe(searchLocations(parsed.data));
+    const addresses = observe(searchAddresses(parsed.data));
+    const deadline = startDeadline(SEARCH_DEADLINE_MS);
+
+    try {
+      await Promise.race([
+        Promise.all([places.tracking, addresses.tracking]),
+        deadline.expired,
+      ]);
+    } finally {
+      deadline.cancel();
+    }
 
     const results = mergeLocations(
-      places.status === "fulfilled" ? places.value : [],
-      addresses.status === "fulfilled" ? addresses.value : [],
+      places.outcome.value ?? [],
+      addresses.outcome.value ?? [],
     );
 
     if (!results.length) {
       const failure =
-        places.status === "rejected"
-          ? places.reason
-          : addresses.status === "rejected"
-            ? addresses.reason
-            : null;
+        (places.outcome.settled && places.outcome.error) ||
+        (addresses.outcome.settled && addresses.outcome.error) ||
+        null;
 
       if (failure) throw failure;
+
+      if (!places.outcome.settled || !addresses.outcome.settled) {
+        throw new WeatherError("Location search did not finish in time.");
+      }
     }
 
     return NextResponse.json(

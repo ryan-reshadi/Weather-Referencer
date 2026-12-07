@@ -1,9 +1,11 @@
 import {
   boolean,
+  doublePrecision,
   index,
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -129,3 +131,38 @@ export const clothingItems = pgTable(
 
 export type ClothingItemRow = typeof clothingItems.$inferSelect;
 export type NewClothingItemRow = typeof clothingItems.$inferInsert;
+
+/**
+ * A place the user saved to jump back to, owned by exactly one user.
+ * Coordinates are stored rounded, so the unique index is also the duplicate guard.
+ */
+export const savedLocations = pgTable(
+  "saved_locations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    label: text("label").notNull(),
+    latitude: doublePrecision("latitude").notNull(),
+    longitude: doublePrecision("longitude").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("saved_locations_user_id_idx").on(table.userId),
+    uniqueIndex("saved_locations_user_place_idx").on(
+      table.userId,
+      table.latitude,
+      table.longitude,
+    ),
+  ],
+);
+
+export type SavedLocationRow = typeof savedLocations.$inferSelect;
+export type NewSavedLocationRow = typeof savedLocations.$inferInsert;

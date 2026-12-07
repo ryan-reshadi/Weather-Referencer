@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   account,
   clothingItems,
+  savedLocations,
   session,
   user,
   verification,
@@ -21,6 +22,7 @@ describe("database schema", () => {
     expect(getTableConfig(account).name).toBe("account");
     expect(getTableConfig(verification).name).toBe("verification");
     expect(getTableConfig(clothingItems).name).toBe("clothing_items");
+    expect(getTableConfig(savedLocations).name).toBe("saved_locations");
   });
 
   it("enforces required identity columns and unique emails", () => {
@@ -36,7 +38,14 @@ describe("database schema", () => {
   });
 
   it("maintains timestamps on every mutable row", () => {
-    const tables = [user, session, account, verification, clothingItems];
+    const tables = [
+      user,
+      session,
+      account,
+      verification,
+      clothingItems,
+      savedLocations,
+    ];
 
     for (const table of tables) {
       const columns = columnsOf(table);
@@ -48,7 +57,7 @@ describe("database schema", () => {
   });
 
   it("cascades owner deletion through every user-owned table", () => {
-    for (const table of [session, account, clothingItems]) {
+    for (const table of [session, account, clothingItems, savedLocations]) {
       const [foreignKey] = getTableConfig(table).foreignKeys;
       const reference = foreignKey.reference();
 
@@ -73,6 +82,30 @@ describe("database schema", () => {
     expect(
       getTableConfig(verification).indexes.map((item) => item.config.name),
     ).toEqual(["verification_identifier_idx"]);
+  });
+
+  it("indexes saved places by owner and unique place", () => {
+    const indexes = getTableConfig(savedLocations).indexes;
+
+    expect(indexes.map((item) => item.config.name)).toEqual([
+      "saved_locations_user_id_idx",
+      "saved_locations_user_place_idx",
+    ]);
+    expect(indexes.map((item) => item.config.unique)).toEqual([false, true]);
+    expect(
+      indexes[1]?.config.columns.map(
+        (column) => (column as { name: string }).name,
+      ),
+    ).toEqual(["user_id", "latitude", "longitude"]);
+  });
+
+  it("requires a label and coordinates for a saved place", () => {
+    const columns = columnsOf(savedLocations);
+
+    expect(columns.label.notNull).toBe(true);
+    expect(columns.latitude.notNull).toBe(true);
+    expect(columns.longitude.notNull).toBe(true);
+    expect(columns.user_id.notNull).toBe(true);
   });
 
   it("indexes wardrobe reads by owner and category", () => {

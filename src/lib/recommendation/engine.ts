@@ -78,8 +78,16 @@ function buildContext(day: DailyForecast): Context {
   return {
     feels,
     targetWarmth,
-    targetTop: clamp(targetWarmth * 0.55, 0.4, 4.5),
-    targetBottom: clamp(targetWarmth * 0.45, 0.4, 4),
+    targetTop: clamp(
+      targetWarmth * 0.62,
+      feels <= 8 ? 4.2 : 0.4,
+      5.2,
+    ),
+    targetBottom: clamp(
+      targetWarmth * 0.45,
+      feels <= 8 ? 2.2 : 0.4,
+      3.4,
+    ),
     targetOuter: clamp(targetWarmth - 2.2, 0.4, 5),
     outerNeeded: targetWarmth >= 3.4 || rainRisk >= 45 || windRisk,
     rainRisk,
@@ -409,16 +417,31 @@ export function recommendDay(
 ): DayRecommendation {
   const context = buildContext(day);
   const accessories = pickAccessories(profiles, context);
-  const tops = profiles
+  const allTops = profiles
     .filter((profile) => profile.item.category === "top")
-    .sort((a, b) => scoreTop(b, context) - scoreTop(a, context))
-    .slice(0, 5);
-  const bottoms = profiles
+    .sort((a, b) => scoreTop(b, context) - scoreTop(a, context));
+  const eligibleTops = allTops.filter(
+    (profile) =>
+      profile.warmth >= context.targetTop - 2.2 &&
+      profile.warmth <= context.targetTop + 3.2,
+  );
+  const tops = (eligibleTops.length > 0 ? eligibleTops : allTops).slice(0, 5);
+  const allBottoms = profiles
     .filter((profile) => profile.item.category === "bottom")
-    .sort((a, b) => scoreBottom(b, context) - scoreBottom(a, context))
-    .slice(0, 5);
+    .sort((a, b) => scoreBottom(b, context) - scoreBottom(a, context));
+  const eligibleBottoms = allBottoms.filter(
+    (profile) => profile.warmth >= context.targetBottom - 1.2,
+  );
+  const bottoms = (
+    eligibleBottoms.length > 0 ? eligibleBottoms : allBottoms
+  ).slice(0, 5);
   const fullBodies = profiles
     .filter((profile) => profile.item.category === "full_body")
+    .filter(
+      (profile) =>
+        context.feels > 14 ||
+        profile.warmth >= context.targetWarmth * 0.5,
+    )
     .sort((a, b) => scoreFullBody(b, context) - scoreFullBody(a, context))
     .slice(0, 4);
   const outers = profiles
@@ -427,6 +450,9 @@ export function recommendDay(
     .slice(0, 4);
   const footwear = profiles
     .filter((profile) => profile.item.category === "footwear")
+    .filter(
+      (profile) => context.feels >= 18 || profile.item.type !== "sandals",
+    )
     .sort((a, b) => scoreFootwear(b, context) - scoreFootwear(a, context))
     .slice(0, 4);
 

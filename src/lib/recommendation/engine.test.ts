@@ -177,6 +177,22 @@ describe("recommendOutfits", () => {
     expect(best.missing).not.toContain("bottom");
   });
 
+  it("does not suggest a summer dress in cold rain", () => {
+    const result = recommendOutfits([coldRain], [
+      item("sweater", "Wool sweater", "sweater", "top", ["thick", "wool"]),
+      item("jeans", "Blue jeans", "jeans", "bottom"),
+      item("shell", "Rain shell", "rain-shell", "outerwear", ["waterproof"]),
+      item("boots", "Rain boots", "boots", "footwear", ["waterproof"]),
+      item("dress", "Summer dress", "dress", "full_body", ["thin"]),
+    ]);
+
+    expect(
+      result.days[0].outfits.every((outfit) =>
+        outfit.items.every((entry) => entry.name !== "Summer dress"),
+      ),
+    ).toBe(true);
+  });
+
   it("returns no outfits and a clear warning for an empty wardrobe", () => {
     const result = recommendOutfits([hotDry], []);
 

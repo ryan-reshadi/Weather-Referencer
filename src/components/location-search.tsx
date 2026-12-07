@@ -8,7 +8,10 @@ import {
   locationLabel,
   locationSearchPath,
 } from "@/lib/weather/location-label";
-import { readLocationSearchResponse } from "@/lib/weather/location-search";
+import {
+  LOCATION_QUERY_MAX,
+  readLocationSearchResponse,
+} from "@/lib/weather/location-search";
 import type { Location } from "@/lib/weather/types";
 
 export function LocationSearch({
@@ -184,6 +187,7 @@ export function LocationSearch({
             }
             autoComplete="off"
             spellCheck={false}
+            maxLength={LOCATION_QUERY_MAX}
             placeholder="City, town, or address"
             value={query}
             onChange={(event) => {

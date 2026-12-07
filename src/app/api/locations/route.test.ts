@@ -19,13 +19,17 @@ vi.mock("@/lib/weather/address-search", () => ({
   searchAddresses: mocks.searchAddresses,
 }));
 
-import { GET } from "./route";
+import { DELETE, GET, PATCH, POST, PUT } from "./route";
 import { WeatherError } from "@/lib/weather/errors";
 
 function request(query = "Portland") {
   return new Request(
     `http://localhost/api/locations?q=${encodeURIComponent(query)}`,
   );
+}
+
+function searchRequest(search: string) {
+  return new Request(`http://localhost/api/locations${search}`);
 }
 
 beforeEach(() => {
@@ -71,12 +75,24 @@ describe("GET /api/locations", () => {
     expect(mocks.searchLocations).toHaveBeenCalledWith("Portland");
   });
 
-  it("returns an empty result for a query that is too short", async () => {
+  it("rejects a query that is too short without searching", async () => {
     const response = await GET(request("P"));
 
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ results: [] });
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({
+      error: "Invalid location search.",
+    });
     expect(mocks.searchLocations).not.toHaveBeenCalled();
+    expect(mocks.searchAddresses).not.toHaveBeenCalled();
+  });
+
+  it("accepts a query at the shared length limit", async () => {
+    const query = "a".repeat(80);
+
+    const response = await GET(request(query));
+
+    expect(response.status).toBe(200);
+    expect(mocks.searchLocations).toHaveBeenCalledWith(query);
   });
 
   it("returns an empty result when the provider has no matches", async () => {
@@ -180,13 +196,55 @@ describe("GET /api/locations", () => {
     consoleError.mockRestore();
   });
 });
-describe("GET /api/locations without a query", () => {
-  it("returns an empty result instead of searching", async () => {
-    const response = await GET(new Request("http://localhost/api/locations"));
 
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ results: [] });
+describe("GET /api/locations without a query", () => {
+  it("rejects the request instead of searching", async () => {
+    const response = await GET(searchRequest(""));
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({
+      error: "Invalid location search.",
+    });
     expect(mocks.searchLocations).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /api/locations unsupported methods", () => {
+  it.each([POST, PUT, PATCH, DELETE])(
+    "answers an unsupported method with a JSON 405",
+    async (handler) => {
+      const response = handler();
+
+      expect(response.status).toBe(405);
+      expect(response.headers.get("Allow")).toBe("GET");
+      await expect(response.json()).resolves.toEqual({
+        error: "Method not allowed.",
+      });
+      expect(mocks.getSessionFromRequest).not.toHaveBeenCalled();
+      expect(mocks.searchLocations).not.toHaveBeenCalled();
+    },
+  );
+});
+
+describe("GET /api/locations invalid searches", () => {
+  it.each([
+    ["an empty query", "?q="],
+    ["a whitespace query", "?q=%20%20"],
+    ["an oversized query", `?q=${"a".repeat(81)}`],
+    ["a coordinate pair", "?q=Portland&lat=45.5&lon=-122.6"],
+    ["a non-numeric latitude", "?q=Portland&lat=north"],
+    ["an out-of-range latitude", "?q=Portland&lat=91"],
+    ["an out-of-range longitude", "?q=Portland&lon=-181"],
+    ["an unsupported search parameter", "?q=Portland&mode=address"],
+  ])("rejects %s without calling upstream", async (_case, search) => {
+    const response = await GET(searchRequest(search));
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({
+      error: "Invalid location search.",
+    });
+    expect(mocks.searchLocations).not.toHaveBeenCalled();
+    expect(mocks.searchAddresses).not.toHaveBeenCalled();
   });
 });
 

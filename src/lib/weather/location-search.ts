@@ -1,5 +1,9 @@
 import type { Location } from "./types";
 
+/** Shared by the search field and the endpoint that serves it. */
+export const LOCATION_QUERY_MIN = 2;
+export const LOCATION_QUERY_MAX = 80;
+
 export type LocationSearchOutcome =
   | { status: "results"; results: Location[] }
   | { status: "expired" }

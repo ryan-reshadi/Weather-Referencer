@@ -4,9 +4,27 @@ import { getSessionFromRequest } from "@/lib/session";
 import { searchAddresses } from "@/lib/weather/address-search";
 import { WeatherError } from "@/lib/weather/errors";
 import { mergeLocations } from "@/lib/weather/location-merge";
+import {
+  LOCATION_QUERY_MAX,
+  LOCATION_QUERY_MIN,
+} from "@/lib/weather/location-search";
 import { searchLocations } from "@/lib/weather/open-meteo";
 
-const querySchema = z.string().trim().min(2).max(80);
+const querySchema = z
+  .string()
+  .trim()
+  .min(LOCATION_QUERY_MIN)
+  .max(LOCATION_QUERY_MAX);
+const INVALID_SEARCH = "Invalid location search.";
+
+/** This endpoint has one search mode: a free-text query. */
+function hasOnlyQueryParameter(params: URLSearchParams) {
+  for (const key of params.keys()) {
+    if (key !== "q") return false;
+  }
+
+  return true;
+}
 
 /** The longest a search may take before it answers with what it already has. */
 const SEARCH_DEADLINE_MS = 3_000;
@@ -43,6 +61,19 @@ function startDeadline(ms: number) {
   return { expired, cancel: () => clearTimeout(timer) };
 }
 
+/** The search endpoint is read-only; answer every other method in kind. */
+function methodNotAllowed(): Response {
+  return NextResponse.json(
+    { error: "Method not allowed." },
+    { status: 405, headers: { Allow: "GET" } },
+  );
+}
+
+export const POST = methodNotAllowed;
+export const PUT = methodNotAllowed;
+export const PATCH = methodNotAllowed;
+export const DELETE = methodNotAllowed;
+
 export async function GET(request: Request) {
   const session = await getSessionFromRequest(request);
 
@@ -50,11 +81,11 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const query = new URL(request.url).searchParams.get("q") ?? "";
-  const parsed = querySchema.safeParse(query);
+  const params = new URL(request.url).searchParams;
+  const parsed = querySchema.safeParse(params.get("q") ?? "");
 
-  if (!parsed.success) {
-    return NextResponse.json({ results: [] });
+  if (!parsed.success || !hasOnlyQueryParameter(params)) {
+    return NextResponse.json({ error: INVALID_SEARCH }, { status: 400 });
   }
 
   try {

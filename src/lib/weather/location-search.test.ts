@@ -18,6 +18,9 @@ describe("readLocationSearchResponse", () => {
   });
 
   it("separates upstream failures from expired sessions", () => {
+    expect(readLocationSearchResponse(400, { error: "invalid" })).toEqual({
+      status: "error",
+    });
     expect(readLocationSearchResponse(502, { error: "unavailable" })).toEqual({
       status: "error",
     });

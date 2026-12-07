@@ -95,15 +95,26 @@ describe("LocationSearch search", () => {
     ).toBeTruthy();
   });
 
-  it("reports an unavailable search", async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse(500, null));
+  it.each([400, 500, 502])(
+    "reports an unavailable search for a %i response",
+    async (status) => {
+      fetchMock.mockResolvedValueOnce(jsonResponse(status, null));
+      render(createElement(LocationSearch));
+
+      type("lon");
+
+      expect(
+        await screen.findByText("Location search is unavailable right now."),
+      ).toBeTruthy();
+    },
+  );
+
+  it("caps the field at the server's query limit", () => {
     render(createElement(LocationSearch));
 
-    type("lon");
-
     expect(
-      await screen.findByText("Location search is unavailable right now."),
-    ).toBeTruthy();
+      screen.getByRole("combobox").getAttribute("maxlength"),
+    ).toBe("80");
   });
 
   it("reports a failed request", async () => {

@@ -111,3 +111,12 @@ describe("GET /api/locations", () => {
     consoleError.mockRestore();
   });
 });
+describe("GET /api/locations without a query", () => {
+  it("returns an empty result instead of searching", async () => {
+    const response = await GET(new Request("http://localhost/api/locations"));
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ results: [] });
+    expect(mocks.searchLocations).not.toHaveBeenCalled();
+  });
+});

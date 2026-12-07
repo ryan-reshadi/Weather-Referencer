@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import { SavedLocationsList } from "@/components/saved-locations/saved-locations-list";
 import { SettingsSubmitButton } from "@/components/settings/settings-submit-button";
 import { setTemperatureUnit } from "@/lib/actions/preferences";
+import { getSavedLocations } from "@/lib/data/saved-locations";
 import {
   parseTemperatureUnit,
   TEMPERATURE_UNIT_COOKIE,
   TEMPERATURE_UNITS,
 } from "@/lib/preferences";
+import { SAVED_LOCATION_LIMIT } from "@/lib/saved-locations";
 import { requireSession } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -14,11 +17,12 @@ export const metadata: Metadata = {
 };
 
 export default async function SettingsPage() {
-  await requireSession();
+  const session = await requireSession();
 
   const unit = parseTemperatureUnit(
     (await cookies()).get(TEMPERATURE_UNIT_COOKIE)?.value,
   );
+  const savedLocations = await getSavedLocations(session.user.id);
 
   return (
     <div className="fade-up">
@@ -28,7 +32,7 @@ export default async function SettingsPage() {
           Settings
         </h1>
         <p className="mt-3 max-w-xl text-pretty text-sm leading-6 text-ink-soft">
-          Set how the forecast opens for you.
+          Set how the forecast opens, and keep the places you check often.
         </p>
       </div>
 
@@ -75,6 +79,35 @@ export default async function SettingsPage() {
           <SettingsSubmitButton />
         </div>
       </form>
+
+      <section
+        id="saved-locations"
+        className="surface mt-6 max-w-2xl scroll-mt-24 p-5 sm:p-7"
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-semibold tracking-[-0.025em]">
+              Saved locations
+            </h2>
+            <p className="mt-1.5 max-w-lg text-sm leading-6 text-ink-soft">
+              Places you can jump back to from the account menu.
+            </p>
+          </div>
+          <span className="numeric shrink-0 rounded-full border border-line px-2.5 py-1 text-xs font-semibold text-ink-soft">
+            {savedLocations.length} of {SAVED_LOCATION_LIMIT}
+          </span>
+        </div>
+
+        <div className="mt-4 border-t border-line pt-4">
+          {savedLocations.length > 0 ? (
+            <SavedLocationsList locations={savedLocations} />
+          ) : (
+            <p className="rounded-2xl border border-dashed border-line bg-paper px-4 py-5 text-sm leading-6 text-ink-soft">
+              No saved places yet — open a forecast and choose Save this place.
+            </p>
+          )}
+        </div>
+      </section>
     </div>
   );
 }

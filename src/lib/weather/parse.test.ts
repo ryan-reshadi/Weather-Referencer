@@ -1,0 +1,156 @@
+import { describe, expect, it } from "vitest";
+import { isValidCoordinates, parseCoordinates } from "./coordinates";
+import { WeatherError } from "./errors";
+import { parseForecast, parseGeocoding } from "./parse";
+
+const forecastPayload = {
+  timezone: "America/New_York",
+  daily: {
+    time: ["2026-12-06", "2026-12-07"],
+    weather_code: [61, 0],
+    temperature_2m_max: [12.6, 15.4],
+    temperature_2m_min: [6.2, 7.8],
+    apparent_temperature_max: [10.6, 14.2],
+    apparent_temperature_min: [4.4, 6.6],
+    precipitation_probability_max: [20, 0],
+    precipitation_sum: [0.4, 0],
+    wind_speed_10m_max: [32.6, 8.2],
+    wind_gusts_10m_max: [47.2, 13.8],
+    uv_index_max: [6.4, 3.1],
+  },
+  hourly: {
+    time: [
+      "2026-12-06T00:00",
+      "2026-12-06T12:00",
+      "2026-12-07T00:00",
+      "2026-12-07T12:00",
+    ],
+    relative_humidity_2m: [80, 90, 70, 80],
+  },
+};
+
+describe("parseCoordinates", () => {
+  it("parses valid coordinates and rejects missing or out-of-range values", () => {
+    expect(parseCoordinates("40.6782", "-73.9442")).toEqual({
+      latitude: 40.6782,
+      longitude: -73.9442,
+    });
+    expect(parseCoordinates("0", "0")).toEqual({ latitude: 0, longitude: 0 });
+    expect(parseCoordinates("", "10")).toBeNull();
+    expect(parseCoordinates("  ", "10")).toBeNull();
+    expect(parseCoordinates("not-a-number", "10")).toBeNull();
+    expect(parseCoordinates("91", "10")).toBeNull();
+    expect(parseCoordinates("10", "-181")).toBeNull();
+  });
+
+  it("validates coordinate bounds", () => {
+    expect(isValidCoordinates(90, 180)).toBe(true);
+    expect(isValidCoordinates(-90, -180)).toBe(true);
+    expect(isValidCoordinates(90.1, 0)).toBe(false);
+    expect(isValidCoordinates(0, 180.1)).toBe(false);
+    expect(isValidCoordinates(Number.NaN, 0)).toBe(false);
+  });
+});
+
+describe("parseForecast", () => {
+  it("maps daily values, humidity, and a conservative rain chance", () => {
+    const forecast = parseForecast(forecastPayload);
+
+    expect(forecast.timezone).toBe("America/New_York");
+    expect(forecast.days).toHaveLength(2);
+    expect(forecast.days[0]).toMatchObject({
+      date: "2026-12-06",
+      condition: "Light rain",
+      icon: "rain",
+      tempMaxC: 13,
+      tempMinC: 6,
+      feelsLikeMaxC: 11,
+      feelsLikeMinC: 4,
+      humidityMean: 85,
+      rainChance: 35,
+      precipitationMm: 0.4,
+      windMaxKmh: 33,
+      windGustKmh: 47,
+      uvMax: 6.4,
+    });
+    expect(forecast.days[1]).toMatchObject({
+      date: "2026-12-07",
+      condition: "Clear sky",
+      icon: "sun",
+      humidityMean: 75,
+      rainChance: 0,
+      precipitationMm: 0,
+      windMaxKmh: 8,
+      uvMax: 3.1,
+    });
+  });
+
+  it("uses zero humidity when hourly data is absent", () => {
+    const withoutHourly = { ...forecastPayload, hourly: undefined };
+    const forecast = parseForecast(withoutHourly);
+
+    expect(forecast.days.every((day) => day.humidityMean === 0)).toBe(true);
+  });
+
+  it("rejects an empty or malformed forecast payload", () => {
+    expect(() =>
+      parseForecast({
+        ...forecastPayload,
+        daily: { ...forecastPayload.daily, time: [] },
+      }),
+    ).toThrowError(expect.objectContaining({ code: "empty" }));
+
+    expect(() => parseForecast({ timezone: "UTC" })).toThrowError(
+      WeatherError,
+    );
+  });
+});
+
+describe("parseGeocoding", () => {
+  it("maps location search results and falls back to the country code", () => {
+    const locations = parseGeocoding({
+      results: [
+        {
+          id: 1,
+          name: "Portland",
+          admin1: "Oregon",
+          country: "United States",
+          country_code: "US",
+          latitude: 45.52,
+          longitude: -122.68,
+          timezone: "America/Los_Angeles",
+        },
+        {
+          id: 2,
+          name: "Portland",
+          country_code: "AU",
+          latitude: -38.35,
+          longitude: 141.6,
+        },
+      ],
+    });
+
+    expect(locations[0]).toMatchObject({
+      name: "Portland",
+      admin1: "Oregon",
+      country: "United States",
+      countryCode: "US",
+      timezone: "America/Los_Angeles",
+    });
+    expect(locations[1]).toMatchObject({
+      country: "AU",
+      countryCode: "AU",
+      timezone: "auto",
+    });
+  });
+
+  it("returns an empty list when there are no matches", () => {
+    expect(parseGeocoding({})).toEqual([]);
+  });
+
+  it("rejects malformed location data", () => {
+    expect(() => parseGeocoding({ results: [{ name: "Nowhere" }] })).toThrowError(
+      WeatherError,
+    );
+  });
+});

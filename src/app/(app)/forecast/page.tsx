@@ -6,7 +6,9 @@ import { LocationSearch } from "@/components/location-search";
 import { getWardrobe } from "@/lib/data/wardrobe";
 import { recommendOutfits } from "@/lib/recommendation/engine";
 import { requireSession } from "@/lib/session";
+import { parseCoordinates } from "@/lib/weather/coordinates";
 import { getForecast, WeatherError } from "@/lib/weather/open-meteo";
+import type { Forecast } from "@/lib/weather/types";
 
 export const metadata: Metadata = {
   title: "Forecast",
@@ -29,34 +31,23 @@ export default async function ForecastPage({
 }) {
   const session = await requireSession();
   const params = await searchParams;
-  const latValue = first(params.lat);
-  const lonValue = first(params.lon);
+  const coordinates = parseCoordinates(
+    first(params.lat),
+    first(params.lon),
+  );
   const labelValue = first(params.label);
-  const lat = Number(latValue);
-  const lon = Number(lonValue);
-  const hasCoordinates =
-    latValue != null &&
-    lonValue != null &&
-    latValue.trim() !== "" &&
-    lonValue.trim() !== "";
-  const valid =
-    hasCoordinates &&
-    Number.isFinite(lat) &&
-    Number.isFinite(lon) &&
-    Math.abs(lat) <= 90 &&
-    Math.abs(lon) <= 180;
 
   const wardrobe = await getWardrobe(session.user.id);
   const label = labelValue?.slice(0, 120) || "Selected location";
 
-  if (!valid) {
+  if (!coordinates) {
     return <ChooseLocation wardrobeCount={wardrobe.length} />;
   }
 
-  let forecast;
+  let forecast: Forecast;
 
   try {
-    forecast = await getForecast(lat, lon);
+    forecast = await getForecast(coordinates.latitude, coordinates.longitude);
   } catch (error) {
     const message =
       error instanceof WeatherError

@@ -14,7 +14,6 @@ import { recommendOutfits } from "@/lib/recommendation/engine";
 import { requireSession } from "@/lib/session";
 import { weatherErrorMessage } from "@/lib/weather/errors";
 import { getForecast } from "@/lib/weather/open-meteo";
-import type { Forecast } from "@/lib/weather/types";
 
 export const metadata: Metadata = {
   title: "Forecast",
@@ -27,27 +26,33 @@ export default async function ForecastPage({
 }) {
   const session = await requireSession();
   const target = readForecastTarget(await searchParams);
-  const wardrobe = await getWardrobe(session.user.id);
+  const wardrobeRequest = getWardrobe(session.user.id);
 
   if (!target) {
-    return <ChooseLocation wardrobeCount={wardrobe.length} />;
+    return <ChooseLocation wardrobeCount={(await wardrobeRequest).length} />;
   }
 
   const { coordinates, label } = target;
+  // Weather and wardrobe are independent, so ask for both at once. Converting
+  // the weather rejection keeps a failed wardrobe load from leaving it unhandled.
+  const [wardrobe, weather] = await Promise.all([
+    wardrobeRequest,
+    getForecast(coordinates.latitude, coordinates.longitude).then(
+      (forecast) => ({ ok: true as const, forecast }),
+      (error: unknown) => ({ ok: false as const, error }),
+    ),
+  ]);
 
-  let forecast: Forecast;
-
-  try {
-    forecast = await getForecast(coordinates.latitude, coordinates.longitude);
-  } catch (error) {
+  if (!weather.ok) {
     return (
       <ForecastErrorState
         label={label}
-        message={weatherErrorMessage(error)}
+        message={weatherErrorMessage(weather.error)}
       />
     );
   }
 
+  const forecast = weather.forecast;
   const recommendations = recommendOutfits(forecast.days, wardrobe);
 
   return (

@@ -100,6 +100,41 @@ describe("ForecastPage", () => {
     expect(mocks.getWardrobe).toHaveBeenCalledWith("user-1");
   });
 
+  it("requests the forecast before the wardrobe finishes loading", async () => {
+    let resolveWardrobe: (value: ClothingItem[]) => void = () => {};
+    mocks.getWardrobe.mockReturnValueOnce(
+      new Promise<ClothingItem[]>((resolve) => {
+        resolveWardrobe = resolve;
+      }),
+    );
+    let resolveForecast: (value: Forecast) => void = () => {};
+    mocks.getForecast.mockReturnValueOnce(
+      new Promise<Forecast>((resolve) => {
+        resolveForecast = resolve;
+      }),
+    );
+
+    const page = ForecastPage({
+      searchParams: Promise.resolve({
+        lat: "40.6501",
+        lon: "-73.94958",
+        label: "Brooklyn, NY",
+      }),
+    });
+
+    try {
+      await vi.waitFor(() => {
+        expect(mocks.getForecast).toHaveBeenCalledTimes(1);
+      });
+    } finally {
+      // Settle both requests even on failure so nothing leaks into the next test.
+      resolveWardrobe([]);
+      resolveForecast(FORECAST);
+    }
+
+    await expect(page).resolves.toBeTruthy();
+  });
+
   it("shows a recoverable message when the forecast service fails", async () => {
     mocks.getForecast.mockRejectedValueOnce(
       new WeatherError("The weather service could not be reached."),

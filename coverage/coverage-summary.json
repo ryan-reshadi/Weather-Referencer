@@ -1,26 +1,26 @@
 {
   "total": {
     "lines": {
-      "total": 827,
-      "covered": 827,
+      "total": 870,
+      "covered": 870,
       "skipped": 0,
       "pct": 100
     },
     "statements": {
-      "total": 893,
-      "covered": 893,
+      "total": 940,
+      "covered": 940,
       "skipped": 0,
       "pct": 100
     },
     "functions": {
-      "total": 258,
-      "covered": 258,
+      "total": 263,
+      "covered": 263,
       "skipped": 0,
       "pct": 100
     },
     "branches": {
-      "total": 723,
-      "covered": 723,
+      "total": 767,
+      "covered": 767,
       "skipped": 0,
       "pct": 100
     },
@@ -31,7 +31,7 @@
       "pct": 100
     }
   },
-  "src/proxy.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\proxy.ts": {
     "lines": {
       "total": 10,
       "covered": 10,
@@ -57,7 +57,7 @@
       "pct": 100
     }
   },
-  "src/app/layout.tsx": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\app\\layout.tsx": {
     "lines": {
       "total": 3,
       "covered": 3,
@@ -83,7 +83,7 @@
       "pct": 100
     }
   },
-  "src/app/page.tsx": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\app\\page.tsx": {
     "lines": {
       "total": 10,
       "covered": 10,
@@ -109,7 +109,7 @@
       "pct": 100
     }
   },
-  "src/app/(app)/error.tsx": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\app\\(app)\\error.tsx": {
     "lines": {
       "total": 2,
       "covered": 2,
@@ -135,7 +135,7 @@
       "pct": 100
     }
   },
-  "src/app/(app)/layout.tsx": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\app\\(app)\\layout.tsx": {
     "lines": {
       "total": 2,
       "covered": 2,
@@ -161,7 +161,7 @@
       "pct": 100
     }
   },
-  "src/app/(app)/forecast/loading.tsx": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\app\\(app)\\forecast\\loading.tsx": {
     "lines": {
       "total": 3,
       "covered": 3,
@@ -187,7 +187,7 @@
       "pct": 100
     }
   },
-  "src/app/(app)/forecast/page.tsx": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\app\\(app)\\forecast\\page.tsx": {
     "lines": {
       "total": 15,
       "covered": 15,
@@ -213,7 +213,7 @@
       "pct": 100
     }
   },
-  "src/app/(app)/wardrobe/page.tsx": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\app\\(app)\\wardrobe\\page.tsx": {
     "lines": {
       "total": 4,
       "covered": 4,
@@ -239,7 +239,7 @@
       "pct": 100
     }
   },
-  "src/app/api/auth/[...all]/route.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\app\\api\\auth\\[...all]\\route.ts": {
     "lines": {
       "total": 1,
       "covered": 1,
@@ -265,10 +265,10 @@
       "pct": 100
     }
   },
-  "src/app/api/locations/route.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\app\\api\\locations\\route.ts": {
     "lines": {
-      "total": 15,
-      "covered": 15,
+      "total": 19,
+      "covered": 19,
       "skipped": 0,
       "pct": 100
     },
@@ -279,19 +279,19 @@
       "pct": 100
     },
     "statements": {
-      "total": 15,
-      "covered": 15,
+      "total": 20,
+      "covered": 20,
       "skipped": 0,
       "pct": 100
     },
     "branches": {
-      "total": 8,
-      "covered": 8,
+      "total": 20,
+      "covered": 20,
       "skipped": 0,
       "pct": 100
     }
   },
-  "src/components/app-header.tsx": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\components\\app-header.tsx": {
     "lines": {
       "total": 14,
       "covered": 14,
@@ -317,7 +317,7 @@
       "pct": 100
     }
   },
-  "src/components/auth-form.tsx": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\components\\auth-form.tsx": {
     "lines": {
       "total": 40,
       "covered": 40,
@@ -343,7 +343,7 @@
       "pct": 100
     }
   },
-  "src/components/location-search.tsx": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\components\\location-search.tsx": {
     "lines": {
       "total": 100,
       "covered": 100,
@@ -369,7 +369,7 @@
       "pct": 100
     }
   },
-  "src/components/logo.tsx": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\components\\logo.tsx": {
     "lines": {
       "total": 1,
       "covered": 1,
@@ -395,7 +395,7 @@
       "pct": 100
     }
   },
-  "src/components/sign-in-button.tsx": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\components\\sign-in-button.tsx": {
     "lines": {
       "total": 14,
       "covered": 14,
@@ -421,7 +421,7 @@
       "pct": 100
     }
   },
-  "src/components/weather-icon.tsx": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\components\\weather-icon.tsx": {
     "lines": {
       "total": 3,
       "covered": 3,
@@ -447,7 +447,7 @@
       "pct": 100
     }
   },
-  "src/components/forecast/forecast-error.tsx": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\components\\forecast\\forecast-error.tsx": {
     "lines": {
       "total": 1,
       "covered": 1,
@@ -473,7 +473,7 @@
       "pct": 100
     }
   },
-  "src/components/forecast/forecast-workspace.tsx": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\components\\forecast\\forecast-workspace.tsx": {
     "lines": {
       "total": 24,
       "covered": 24,
@@ -499,7 +499,7 @@
       "pct": 100
     }
   },
-  "src/components/wardrobe/clothing-form-dialog.tsx": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\components\\wardrobe\\clothing-form-dialog.tsx": {
     "lines": {
       "total": 76,
       "covered": 76,
@@ -525,7 +525,7 @@
       "pct": 100
     }
   },
-  "src/components/wardrobe/wardrobe-manager.tsx": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\components\\wardrobe\\wardrobe-manager.tsx": {
     "lines": {
       "total": 55,
       "covered": 55,
@@ -551,7 +551,7 @@
       "pct": 100
     }
   },
-  "src/lib/auth-client.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\auth-client.ts": {
     "lines": {
       "total": 2,
       "covered": 2,
@@ -577,7 +577,7 @@
       "pct": 100
     }
   },
-  "src/lib/auth.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\auth.ts": {
     "lines": {
       "total": 5,
       "covered": 5,
@@ -603,7 +603,7 @@
       "pct": 100
     }
   },
-  "src/lib/clothing.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\clothing.ts": {
     "lines": {
       "total": 23,
       "covered": 23,
@@ -629,7 +629,7 @@
       "pct": 100
     }
   },
-  "src/lib/credentials.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\credentials.ts": {
     "lines": {
       "total": 22,
       "covered": 22,
@@ -655,7 +655,7 @@
       "pct": 100
     }
   },
-  "src/lib/routing.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\routing.ts": {
     "lines": {
       "total": 5,
       "covered": 5,
@@ -681,7 +681,7 @@
       "pct": 100
     }
   },
-  "src/lib/search-params.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\search-params.ts": {
     "lines": {
       "total": 1,
       "covered": 1,
@@ -707,7 +707,7 @@
       "pct": 100
     }
   },
-  "src/lib/session.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\session.ts": {
     "lines": {
       "total": 8,
       "covered": 8,
@@ -733,7 +733,7 @@
       "pct": 100
     }
   },
-  "src/lib/user.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\user.ts": {
     "lines": {
       "total": 4,
       "covered": 4,
@@ -759,7 +759,7 @@
       "pct": 100
     }
   },
-  "src/lib/actions/clothing.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\actions\\clothing.ts": {
     "lines": {
       "total": 46,
       "covered": 46,
@@ -785,7 +785,7 @@
       "pct": 100
     }
   },
-  "src/lib/data/wardrobe.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\data\\wardrobe.ts": {
     "lines": {
       "total": 2,
       "covered": 2,
@@ -811,7 +811,7 @@
       "pct": 100
     }
   },
-  "src/lib/db/index.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\db\\index.ts": {
     "lines": {
       "total": 5,
       "covered": 5,
@@ -837,7 +837,7 @@
       "pct": 100
     }
   },
-  "src/lib/db/schema.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\db\\schema.ts": {
     "lines": {
       "total": 17,
       "covered": 17,
@@ -863,7 +863,7 @@
       "pct": 100
     }
   },
-  "src/lib/forecast/format.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\forecast\\format.ts": {
     "lines": {
       "total": 14,
       "covered": 14,
@@ -889,7 +889,7 @@
       "pct": 100
     }
   },
-  "src/lib/forecast/selection.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\forecast\\selection.ts": {
     "lines": {
       "total": 1,
       "covered": 1,
@@ -915,7 +915,7 @@
       "pct": 100
     }
   },
-  "src/lib/forecast/view.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\forecast\\view.ts": {
     "lines": {
       "total": 9,
       "covered": 9,
@@ -941,7 +941,7 @@
       "pct": 100
     }
   },
-  "src/lib/recommendation/attributes.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\recommendation\\attributes.ts": {
     "lines": {
       "total": 25,
       "covered": 25,
@@ -967,7 +967,7 @@
       "pct": 100
     }
   },
-  "src/lib/recommendation/engine.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\recommendation\\engine.ts": {
     "lines": {
       "total": 169,
       "covered": 169,
@@ -993,7 +993,33 @@
       "pct": 100
     }
   },
-  "src/lib/weather/coordinates.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\weather\\address-search.ts": {
+    "lines": {
+      "total": 16,
+      "covered": 16,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 1,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 100
+    },
+    "statements": {
+      "total": 16,
+      "covered": 16,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 4,
+      "covered": 4,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\weather\\coordinates.ts": {
     "lines": {
       "total": 5,
       "covered": 5,
@@ -1019,7 +1045,7 @@
       "pct": 100
     }
   },
-  "src/lib/weather/errors.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\weather\\errors.ts": {
     "lines": {
       "total": 4,
       "covered": 4,
@@ -1045,7 +1071,7 @@
       "pct": 100
     }
   },
-  "src/lib/weather/location-label.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\weather\\location-label.ts": {
     "lines": {
       "total": 2,
       "covered": 2,
@@ -1071,7 +1097,33 @@
       "pct": 100
     }
   },
-  "src/lib/weather/location-search.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\weather\\location-merge.ts": {
+    "lines": {
+      "total": 10,
+      "covered": 10,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 1,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 100
+    },
+    "statements": {
+      "total": 12,
+      "covered": 12,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 5,
+      "covered": 5,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\weather\\location-search.ts": {
     "lines": {
       "total": 6,
       "covered": 6,
@@ -1097,7 +1149,7 @@
       "pct": 100
     }
   },
-  "src/lib/weather/normalize.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\weather\\normalize.ts": {
     "lines": {
       "total": 11,
       "covered": 11,
@@ -1123,7 +1175,7 @@
       "pct": 100
     }
   },
-  "src/lib/weather/open-meteo.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\weather\\open-meteo.ts": {
     "lines": {
       "total": 22,
       "covered": 22,
@@ -1149,33 +1201,33 @@
       "pct": 100
     }
   },
-  "src/lib/weather/parse.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\weather\\parse.ts": {
     "lines": {
-      "total": 23,
-      "covered": 23,
+      "total": 36,
+      "covered": 36,
       "skipped": 0,
       "pct": 100
     },
     "functions": {
-      "total": 5,
-      "covered": 5,
+      "total": 8,
+      "covered": 8,
       "skipped": 0,
       "pct": 100
     },
     "statements": {
-      "total": 24,
-      "covered": 24,
+      "total": 38,
+      "covered": 38,
       "skipped": 0,
       "pct": 100
     },
     "branches": {
-      "total": 34,
-      "covered": 34,
+      "total": 57,
+      "covered": 57,
       "skipped": 0,
       "pct": 100
     }
   },
-  "src/lib/weather/wmo.ts": {
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\weather\\wmo.ts": {
     "lines": {
       "total": 3,
       "covered": 3,

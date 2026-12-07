@@ -2,6 +2,8 @@
 
 Five-day weather and outfit recommendations built from the clothes you actually own.
 
+Search a place, review the forecast, and get up to three ranked outfits per day. Every recommendation comes from your wardrobe, explains the weather it is answering, and calls out missing layers instead of inventing pieces.
+
 ## Stack
 
 - Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4
@@ -9,17 +11,55 @@ Five-day weather and outfit recommendations built from the clothes you actually 
 - Drizzle ORM + Neon Postgres
 - Open-Meteo forecast and geocoding APIs
 
+## Features
+
+- Google sign-in; every wardrobe row is scoped to the signed-in user.
+- Five-day forecast with actual and feels-like temperatures, rain chance and amount, humidity, wind, and UV.
+- Location search with keyboard navigation; the selected place is stored in the URL.
+- Wardrobe catalogue with search, category filters, descriptor chips, custom tags, descriptions, edit, and two-step delete.
+- Deterministic recommendation engine that derives warmth, rain, wind, and breathability from item type, descriptors, and description keywords.
+- Up to three outfit options per day with reasons, warnings, and missing categories.
+- Celsius/Fahrenheit toggle, dark mode, reduced-motion support, and a responsive layout down to 360px.
+
 ## Local setup
 
 ```bash
 npm install
 cp .env.example .env.local
-# Fill in DATABASE_URL, BETTER_AUTH_SECRET, and Google OAuth credentials.
+# Fill in DATABASE_URL, DATABASE_URL_UNPOOLED, BETTER_AUTH_SECRET,
+# BETTER_AUTH_URL, and Google OAuth credentials.
 npm run db:migrate
 npm run dev
 ```
 
 Open <http://localhost:3000>.
+
+Google sign-in is disabled with a visible note until both Google credentials are present. The rest of the app can be run locally without them, but protected routes require a signed-in session.
+
+## Environment variables
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Pooled Neon connection used by the app. |
+| `DATABASE_URL_UNPOOLED` | Direct Neon connection used by Drizzle migrations. |
+| `BETTER_AUTH_SECRET` | Secret used to sign sessions. Generate with `openssl rand -base64 32`. |
+| `BETTER_AUTH_URL` | Public app origin: `http://localhost:3000` locally, the deployed origin in production. |
+| `GOOGLE_CLIENT_ID` | Google OAuth web client ID. |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth web client secret. |
+
+Never commit `.env.local` or paste secrets into client code. On Vercel, set them in **Project → Settings → Environment Variables**.
+
+## Google OAuth
+
+Create a Google Cloud OAuth **Web application** client with these redirect URIs:
+
+- `http://localhost:3000/api/auth/callback/google`
+- `https://weather-referencer.vercel.app/api/auth/callback/google`
+
+Authorized JavaScript origins:
+
+- `http://localhost:3000`
+- `https://weather-referencer.vercel.app`
 
 ## Scripts
 
@@ -31,17 +71,11 @@ npm run typecheck    # TypeScript
 npm test             # Vitest
 npm run db:generate  # generate a migration
 npm run db:migrate   # apply migrations
+npm run db:studio    # inspect the database
 ```
 
-## Google OAuth
+## Project notes
 
-Create a Google Cloud OAuth **Web application** client with these redirect URIs:
-
-- `http://localhost:3000/api/auth/callback/google`
-- `https://weather-referencer.vercel.app/api/auth/callback/google`
-
-Keep the client ID and secret in `.env.local` or the Vercel dashboard. Never commit them.
-
-## Weather attribution
-
-Weather data by [Open-Meteo](https://open-meteo.com/), licensed under CC BY 4.0.
+- Design and product decisions live in `docs/superpowers/specs/`.
+- Backend and frontend implementation plans live in `docs/plans/`.
+- Weather data by [Open-Meteo](https://open-meteo.com/), licensed under CC BY 4.0.

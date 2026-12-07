@@ -14,6 +14,8 @@ import {
 } from "@/lib/weather/location-search";
 import type { Location } from "@/lib/weather/types";
 
+const SEARCH_FAILED = "Location search is unavailable right now.";
+
 export function LocationSearch({
   initialLabel,
   compact = false,
@@ -50,10 +52,13 @@ export function LocationSearch({
         const response = await fetch(locationSearchPath(trimmed), {
           signal: controller.signal,
         });
-        const outcome = readLocationSearchResponse(
-          response.status,
-          await response.json().catch(() => null),
-        );
+        // An abort during the body read is swallowed by the JSON fallback, so
+        // check after reading: a cancelled search must not touch the state.
+        const payload = await response.json().catch(() => null);
+
+        if (controller.signal.aborted) return;
+
+        const outcome = readLocationSearchResponse(response.status, payload);
 
         if (outcome.status === "expired") {
           // A full reload drops the stale client state along with the session.
@@ -64,7 +69,7 @@ export function LocationSearch({
         }
 
         if (outcome.status === "error") {
-          setError("Location search is unavailable right now.");
+          setError(SEARCH_FAILED);
           setOpen(true);
           return;
         }
@@ -76,7 +81,7 @@ export function LocationSearch({
         if (caught instanceof DOMException && caught.name === "AbortError") {
           return;
         }
-        setError("Location search is unavailable right now.");
+        setError(SEARCH_FAILED);
         setOpen(true);
       } finally {
         if (!controller.signal.aborted) setLoading(false);

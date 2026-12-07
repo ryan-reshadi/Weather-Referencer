@@ -95,7 +95,7 @@ describe("LocationSearch search", () => {
     ).toBeTruthy();
   });
 
-  it.each([400, 500, 502])(
+  it.each([400, 404, 405, 429, 500, 502])(
     "reports an unavailable search for a %i response",
     async (status) => {
       fetchMock.mockResolvedValueOnce(jsonResponse(status, null));
@@ -115,6 +115,45 @@ describe("LocationSearch search", () => {
     expect(
       screen.getByRole("combobox").getAttribute("maxlength"),
     ).toBe("80");
+  });
+
+  it("reports an unavailable search when an error body cannot be read", async () => {
+    fetchMock.mockResolvedValueOnce({
+      status: 500,
+      json: () => Promise.reject(new Error("bad json")),
+    } as unknown as Response);
+    render(createElement(LocationSearch));
+
+    type("lon");
+
+    expect(
+      await screen.findByText("Location search is unavailable right now."),
+    ).toBeTruthy();
+  });
+
+  it("ignores an abort while the response body is being read", async () => {
+    let rejectBody: ((reason: unknown) => void) | null = null;
+    fetchMock.mockImplementationOnce(
+      () =>
+        Promise.resolve({
+          status: 200,
+          json: () =>
+            new Promise((_resolve, reject) => {
+              rejectBody = reject;
+            }),
+        } as unknown as Response),
+    );
+    render(createElement(LocationSearch));
+
+    type("lon");
+    await vi.waitFor(() => expect(rejectBody).not.toBeNull());
+    type("l");
+    rejectBody!(new DOMException("aborted", "AbortError"));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(screen.queryByText("No places matched that search.")).toBeNull();
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("reports a failed request", async () => {

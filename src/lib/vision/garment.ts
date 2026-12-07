@@ -26,7 +26,12 @@ const DESCRIPTOR_MAX = 8;
 export const DEFAULT_GARMENT_MODEL = "gemini-3.5-flash-lite";
 
 const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
-const DEFAULT_TIMEOUT_MS = 20_000;
+
+/**
+ * The provider call gives up well inside the route's `maxDuration`, so a slow
+ * model ends in our own 502 message instead of a platform 504.
+ */
+export const PROVIDER_TIMEOUT_MS = 20_000;
 
 const TYPE_HINTS = CLOTHING_PHOTO_TYPES.join(", ");
 const DESCRIPTOR_HINTS = DESCRIPTOR_PRESETS.join(", ");
@@ -155,7 +160,7 @@ export async function analyzeGarmentImage(
     apiKey,
     model = DEFAULT_GARMENT_MODEL,
     fetcher = fetch,
-    timeoutMs = DEFAULT_TIMEOUT_MS,
+    timeoutMs = PROVIDER_TIMEOUT_MS,
   }: GarmentOptions,
 ): Promise<GarmentResult> {
   if (!apiKey) return { ok: false, failure: "not-configured" };

@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 import { readFile } from "node:fs/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { preparePhoto, PHOTO_UNREADABLE } from "./photo-client";
+import {
+  CLIENT_TIMEOUT_MS,
+  PHOTO_RETRY,
+  PHOTO_TIMEOUT,
+  PHOTO_UNREADABLE,
+  preparePhoto,
+  requestGarmentDraft,
+} from "./photo-client";
 
 /**
  * jsdom has no image decoder and no canvas backend, so the browser path is
@@ -195,5 +202,75 @@ describe("client bundle boundary", () => {
     expect(source).not.toContain("GARMENT_INSTRUCTION");
     expect(source).not.toContain("process.env");
     expect(source).not.toContain("generateContent");
+  });
+});
+
+describe("requestGarmentDraft timing", () => {
+  const photo = { image: "aGVsbG8=", mimeType: "image/jpeg" as const };
+
+  it("aborts with its own message when the route is too slow", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn(
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            reject(new DOMException("aborted", "AbortError"));
+          });
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    try {
+      const pending = requestGarmentDraft(photo);
+
+      await vi.advanceTimersByTimeAsync(CLIENT_TIMEOUT_MS);
+
+      await expect(pending).resolves.toEqual({
+        ok: false,
+        error: PHOTO_TIMEOUT,
+      });
+      expect(fetchMock.mock.calls[0][1]?.signal?.aborted).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("reports a transport failure without blaming the clock", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new TypeError("Failed to fetch");
+      }),
+    );
+
+    await expect(requestGarmentDraft(photo)).resolves.toEqual({
+      ok: false,
+      error: PHOTO_RETRY,
+    });
+  });
+
+  it("clears its timer so an answered request cannot abort later", async () => {
+    vi.useFakeTimers();
+    const seen: (RequestInit | undefined)[] = [];
+    const fetchMock = vi.fn(async (_url: string, options?: RequestInit) => {
+      seen.push(options);
+      return new Response(JSON.stringify({ error: "Nope." }), { status: 502 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    try {
+      const pending = requestGarmentDraft(photo);
+
+      await expect(pending).resolves.toEqual({ ok: false, error: "Nope." });
+
+      const signal = seen[0]?.signal;
+      expect(signal).toBeTruthy();
+
+      await vi.advanceTimersByTimeAsync(CLIENT_TIMEOUT_MS * 2);
+
+      expect(signal?.aborted).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

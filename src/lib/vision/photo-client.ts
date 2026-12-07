@@ -13,6 +13,15 @@ export const PHOTO_UNREADABLE =
   "We couldn't read that photo. Add this piece by hand.";
 export const PHOTO_RETRY =
   "We couldn't reach the photo reader. Add this piece by hand.";
+export const PHOTO_TIMEOUT =
+  "That photo took too long to read. Add this piece by hand.";
+
+/**
+ * Long enough for the route to finish its own provider abort and answer, short
+ * enough to land inside the platform's `maxDuration`. The server's message is
+ * the one worth showing, so the browser waits for it instead of racing it.
+ */
+export const CLIENT_TIMEOUT_MS = 30_000;
 
 /** Vision does not need more than this, and it keeps the request near 120KB. */
 const MAX_EDGE = 1024;
@@ -99,16 +108,28 @@ function readError(payload: unknown) {
 export async function requestGarmentDraft(
   photo: PreparedPhoto,
 ): Promise<PhotoResult> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), CLIENT_TIMEOUT_MS);
+
   let response: Response;
 
   try {
     response = await fetch("/api/wardrobe/analyze", {
       method: "POST",
       headers: { "content-type": "application/json" },
+      signal: controller.signal,
       body: JSON.stringify(photo),
     });
-  } catch {
-    return { ok: false, error: PHOTO_RETRY };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        (error as { name?: string } | null)?.name === "AbortError"
+          ? PHOTO_TIMEOUT
+          : PHOTO_RETRY,
+    };
+  } finally {
+    clearTimeout(timer);
   }
 
   const payload = await response.json().catch(() => null);

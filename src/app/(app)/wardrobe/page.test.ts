@@ -43,6 +43,13 @@ describe("WardrobePage", () => {
     expect(mocks.manager.mock.calls[0]?.[0]).toEqual({ items: [ITEM] });
   });
 
+  it("lets a wardrobe read failure reach the error boundary", async () => {
+    mocks.getWardrobe.mockRejectedValueOnce(new Error("database down"));
+
+    await expect(WardrobePage()).rejects.toThrow("database down");
+    expect(mocks.manager).not.toHaveBeenCalled();
+  });
+
   it("does not load a wardrobe when the session gate redirects", async () => {
     mocks.requireSession.mockRejectedValueOnce(new Error("NEXT_REDIRECT"));
 

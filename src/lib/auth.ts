@@ -8,6 +8,7 @@ import * as schema from "@/lib/db/schema";
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+const configuredOrigin = process.env.BETTER_AUTH_URL?.trim().replace(/\/+$/, "");
 
 export const googleConfigured = Boolean(googleClientId && googleClientSecret);
 
@@ -32,9 +33,11 @@ export const auth = betterAuth({
     },
   },
   trustedOrigins: [
-    process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
+    ...new Set([
+      configuredOrigin || "http://localhost:3000",
+      "http://localhost:3000",
+      "http://127.0.0.1:3000",
+    ]),
   ],
   plugins: [nextCookies()],
 });

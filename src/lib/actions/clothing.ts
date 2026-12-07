@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import {
   clothingItemInputSchema,
+  isClothingItemId,
   normalizeDescriptors,
   resolveCategory,
   type ClothingCategory,
@@ -105,7 +106,7 @@ export async function updateClothingItem(
   const session = await requireSession();
   const id = String(formData.get("id") ?? "");
 
-  if (!id) {
+  if (!isClothingItemId(id)) {
     return { ok: false, message: "That wardrobe item could not be found." };
   }
 
@@ -139,7 +140,7 @@ export async function updateClothingItem(
 export async function deleteClothingItem(id: string): Promise<ClothingActionState> {
   const session = await requireSession();
 
-  if (!id) {
+  if (!isClothingItemId(id)) {
     return { ok: false, message: "That wardrobe item could not be found." };
   }
 

@@ -199,4 +199,53 @@ describe("recommendOutfits", () => {
     expect(result.days[0].outfits).toHaveLength(0);
     expect(result.days[0].warnings.join(" ")).toContain("Add clothes");
   });
+
+  it("treats the lightweight preset as a lighter layer", () => {
+    const regular = item("shirt", "Everyday shirt", "shirt", "top");
+    const lightweight = item(
+      "light-shirt",
+      "Light shirt",
+      "shirt",
+      "top",
+      ["lightweight"],
+    );
+
+    expect(profileItem(lightweight).warmth).toBeLessThan(
+      profileItem(regular).warmth,
+    );
+    expect(profileItem(lightweight).cues).toContain("lightweight");
+  });
+
+  it("only promotes warnings shared by every outfit", () => {
+    const result = recommendOutfits([hotDry], [
+      item("tee", "Cotton tee", "t-shirt", "top"),
+      item("shorts", "Everyday shorts", "shorts", "bottom"),
+      item("dress", "Summer dress", "dress", "full_body", ["thin"]),
+      item("sandals", "Leather sandals", "sandals", "footwear"),
+    ]);
+
+    expect(result.days[0].outfits.length).toBeGreaterThan(1);
+    expect(result.days[0].warnings.join(" ")).not.toContain("Add a top");
+    expect(result.days[0].warnings.join(" ")).not.toContain("Add a bottom");
+  });
+
+  it("shows a rain warning when no outfit has a rain-ready outer layer", () => {
+    const result = recommendOutfits([coldRain], [
+      item("tee", "Cotton tee", "t-shirt", "top"),
+      item("jeans", "Blue jeans", "jeans", "bottom"),
+      item("sneakers", "Canvas sneakers", "sneakers", "footwear"),
+    ]);
+
+    expect(result.days[0].warnings.join(" ")).toContain("no rain-ready");
+  });
+
+  it("caps each day at three distinct outfits", () => {
+    const result = recommendOutfits([coldRain], wardrobe);
+    const outfits = result.days[0].outfits;
+
+    expect(outfits.length).toBeLessThanOrEqual(3);
+    expect(new Set(outfits.map((outfit) => outfit.id)).size).toBe(
+      outfits.length,
+    );
+  });
 });

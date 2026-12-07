@@ -15,8 +15,10 @@ import {
 } from "lucide-react";
 import { WeatherIcon } from "@/components/weather-icon";
 import { CATEGORY_LABELS, TYPE_LABELS } from "@/lib/clothing";
-import type { Outfit } from "@/lib/recommendation/types";
-import type { RecommendationResult } from "@/lib/recommendation/types";
+import type {
+  Outfit,
+  RecommendationResult,
+} from "@/lib/recommendation/types";
 import type { Forecast, WeatherIconKey } from "@/lib/weather/types";
 
 type Unit = "c" | "f";
@@ -372,18 +374,12 @@ function OutfitCard({ outfit }: { outfit: Outfit }) {
 
   return (
     <article
-      className={`relative flex flex-col rounded-2xl border p-5 ${
+      className={`flex flex-col rounded-2xl border p-5 ${
         best
           ? "border-ink/20 bg-paper-raised shadow-soft"
           : "border-line bg-paper-raised/65"
       }`}
     >
-      {best && (
-        <span className="absolute -top-2.5 left-5 rounded-full bg-sun px-2.5 py-1 text-[0.6rem] font-bold uppercase tracking-[0.14em] text-ink">
-          Best match
-        </span>
-      )}
-
       <div className="flex items-center justify-between gap-3">
         <span className="rounded-full border border-line px-2.5 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-ink-soft">
           {outfit.label}

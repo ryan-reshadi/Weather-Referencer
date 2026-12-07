@@ -86,12 +86,16 @@ export function WardrobeManager({ items }: { items: ClothingItem[] }) {
   function remove(id: string) {
     setDeleteError("");
     startDelete(async () => {
-      const result = await deleteClothingItem(id);
-      if (!result.ok) {
-        setDeleteError(result.message ?? "That item could not be removed.");
-        return;
+      try {
+        const result = await deleteClothingItem(id);
+        if (!result.ok) {
+          setDeleteError(result.message ?? "That item could not be removed.");
+          return;
+        }
+        setDeleteTarget(null);
+      } catch {
+        setDeleteError("That item could not be removed. Try again.");
       }
-      setDeleteTarget(null);
     });
   }
 
@@ -135,14 +139,14 @@ export function WardrobeManager({ items }: { items: ClothingItem[] }) {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search names, tags, descriptions"
-              className="h-11 w-full rounded-full border border-line bg-paper-raised pl-10 pr-10 text-sm text-ink placeholder:text-ink-faint focus:border-line-strong focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="h-11 w-full rounded-full border border-line bg-paper-raised pl-10 pr-12 text-sm text-ink placeholder:text-ink-faint focus:border-line-strong focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery("")}
                 aria-label="Clear search"
-                className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-ink-faint hover:bg-paper-deep hover:text-ink"
+                className="absolute right-1.5 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-ink-faint hover:bg-paper-deep hover:text-ink"
               >
                 <X aria-hidden="true" className="size-3.5" />
               </button>

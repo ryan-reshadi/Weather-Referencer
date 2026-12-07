@@ -1,0 +1,110 @@
+import { describe, expect, it } from "vitest";
+import {
+  CLOTHING_CATEGORIES,
+  TYPES_BY_CATEGORY,
+  clothingItemInputSchema,
+  isClothingCategory,
+  isClothingItemId,
+  normalizeDescriptors,
+  resolveCategory,
+} from "./clothing";
+
+describe("resolveCategory", () => {
+  it("files known types automatically and ignores a conflicting selection", () => {
+    expect(resolveCategory("jeans", "top")).toBe("bottom");
+    expect(resolveCategory("rain-shell")).toBe("outerwear");
+    expect(resolveCategory("dress", "top")).toBe("full_body");
+  });
+
+  it("requires a category for an 'other' item", () => {
+    expect(resolveCategory("other", "accessory")).toBe("accessory");
+    expect(resolveCategory("other")).toBeNull();
+  });
+});
+
+describe("normalizeDescriptors", () => {
+  it("trims, lowercases, deduplicates, and caps descriptors", () => {
+    const descriptors = normalizeDescriptors([
+      " Wool ",
+      "wool",
+      "Thin",
+      "one",
+      "two",
+      "three",
+      "four",
+      "five",
+      "six",
+      "seven",
+    ]);
+
+    expect(descriptors).toEqual([
+      "wool",
+      "thin",
+      "one",
+      "two",
+      "three",
+      "four",
+      "five",
+      "six",
+    ]);
+  });
+});
+
+describe("clothingItemInputSchema", () => {
+  it("trims text and supplies empty defaults", () => {
+    const parsed = clothingItemInputSchema.parse({
+      name: "  Blue jeans  ",
+      type: "jeans",
+      description: "  Dark denim.  ",
+    });
+
+    expect(parsed).toEqual({
+      name: "Blue jeans",
+      type: "jeans",
+      descriptors: [],
+      description: "Dark denim.",
+    });
+  });
+
+  it("reports invalid names, types, categories, and descriptor counts", () => {
+    const parsed = clothingItemInputSchema.safeParse({
+      name: "a",
+      type: "spacesuit",
+      category: "hat",
+      descriptors: Array.from({ length: 9 }, (_, index) => `tag-${index}`),
+    });
+
+    expect(parsed.success).toBe(false);
+    if (parsed.success) return;
+
+    const paths = parsed.error.issues.map((issue) => issue.path[0]);
+    expect(paths).toEqual(
+      expect.arrayContaining(["name", "type", "category", "descriptors"]),
+    );
+  });
+});
+
+describe("clothing vocabulary", () => {
+  it("offers types for every category and excludes the catch-all type", () => {
+    expect(TYPES_BY_CATEGORY).toHaveLength(CLOTHING_CATEGORIES.length);
+    expect(
+      TYPES_BY_CATEGORY.every((group) => group.types.length > 0),
+    ).toBe(true);
+    expect(
+      TYPES_BY_CATEGORY.flatMap((group) => group.types),
+    ).not.toContain("other");
+  });
+
+  it("recognizes valid categories only", () => {
+    expect(isClothingCategory("top")).toBe(true);
+    expect(isClothingCategory("hat")).toBe(false);
+  });
+
+  it("accepts UUID item ids only", () => {
+    expect(
+      isClothingItemId("c5f4b8d0-9b8a-4b5e-8f0c-3a6b9c2d1e4f"),
+    ).toBe(true);
+    expect(isClothingItemId("not-a-uuid")).toBe(false);
+    expect(isClothingItemId("")).toBe(false);
+  });
+});

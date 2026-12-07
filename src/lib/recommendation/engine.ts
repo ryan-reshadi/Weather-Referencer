@@ -1,3 +1,4 @@
+import type { ClothingItem } from "@/lib/clothing";
 import type { DailyForecast } from "@/lib/weather/types";
 import { profileWardrobe } from "./attributes";
 import type {
@@ -521,8 +522,13 @@ export function recommendDay(
   );
 
   const warnings = new Set<string>();
-  for (const outfit of outfits) {
-    for (const warning of outfit.warnings) warnings.add(warning);
+
+  if (outfits.length > 0) {
+    for (const warning of outfits[0].warnings) {
+      if (outfits.every((outfit) => outfit.warnings.includes(warning))) {
+        warnings.add(warning);
+      }
+    }
   }
 
   if (profiles.length === 0) {
@@ -543,7 +549,7 @@ export function recommendDay(
 
 export function recommendOutfits(
   days: DailyForecast[],
-  wardrobe: Parameters<typeof profileWardrobe>[0],
+  wardrobe: ClothingItem[],
 ): RecommendationResult {
   const profiles = profileWardrobe(wardrobe);
 

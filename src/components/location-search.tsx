@@ -75,6 +75,10 @@ export function LocationSearch({
   }, [query]);
 
   useEffect(() => {
+    if (!shouldSearch.current) setQuery(initialLabel ?? "");
+  }, [initialLabel]);
+
+  useEffect(() => {
     function onPointerDown(event: PointerEvent) {
       if (
         rootRef.current &&
@@ -82,6 +86,7 @@ export function LocationSearch({
         !rootRef.current.contains(event.target)
       ) {
         setOpen(false);
+        setActive(-1);
       }
     }
 
@@ -95,6 +100,7 @@ export function LocationSearch({
     setQuery(label);
     setOpen(false);
     setActive(-1);
+    setLoading(false);
 
     const params = new URLSearchParams({
       lat: String(location.latitude),
@@ -172,13 +178,12 @@ export function LocationSearch({
               const value = event.target.value;
               shouldSearch.current = true;
               setQuery(value);
+              setResults([]);
+              setOpen(false);
+              setActive(-1);
+              setError("");
 
-              if (value.trim().length < 2) {
-                setResults([]);
-                setOpen(false);
-                setLoading(false);
-                setError("");
-              }
+              if (value.trim().length < 2) setLoading(false);
             }}
             onFocus={() => {
               if (results.length && query.trim().length >= 2) setOpen(true);
@@ -201,11 +206,13 @@ export function LocationSearch({
                   setQuery("");
                   setResults([]);
                   setOpen(false);
+                  setActive(-1);
+                  setLoading(false);
                   setError("");
                   inputRef.current?.focus();
                 }}
                 aria-label="Clear location"
-                className="grid size-8 place-items-center rounded-full text-ink-faint hover:bg-paper-deep hover:text-ink"
+                className="grid size-9 place-items-center rounded-full text-ink-faint hover:bg-paper-deep hover:text-ink"
               >
                 <X aria-hidden="true" className="size-4" />
               </button>

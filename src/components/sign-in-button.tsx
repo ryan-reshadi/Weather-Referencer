@@ -24,13 +24,18 @@ export function SignInButton({
     setError("");
     setLoading(true);
 
-    const result = await authClient.signIn.social({
-      provider: "google",
-      callbackURL,
-    });
+    try {
+      const result = await authClient.signIn.social({
+        provider: "google",
+        callbackURL,
+      });
 
-    if (result.error) {
-      setError(result.error.message ?? "Google sign-in could not start.");
+      if (result.error) {
+        setError(result.error.message ?? "Google sign-in could not start.");
+        setLoading(false);
+      }
+    } catch {
+      setError("Google sign-in could not start. Try again.");
       setLoading(false);
     }
   }

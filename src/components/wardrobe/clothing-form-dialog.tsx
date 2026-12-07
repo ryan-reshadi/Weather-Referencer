@@ -59,7 +59,8 @@ export function ClothingFormDialog({
   const [tagError, setTagError] = useState("");
 
   useEffect(() => {
-    dialogRef.current?.showModal();
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.open) dialog.showModal();
     const timer = window.setTimeout(() => nameRef.current?.focus(), 0);
     return () => window.clearTimeout(timer);
   }, []);

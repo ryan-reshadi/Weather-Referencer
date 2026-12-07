@@ -48,7 +48,7 @@ type KeywordEffect = {
 
 const KEYWORD_EFFECTS: KeywordEffect[] = [
   {
-    terms: ["thin", "light", "lightweight", "airy", "sheer"],
+    terms: ["thin", "light", "lightweight", "light weight", "airy", "sheer"],
     warmth: -1.6,
     breathability: 0.5,
     cue: "lightweight",
@@ -122,12 +122,17 @@ function normalize(value: string) {
     .trim();
 }
 
-function hasTerm(text: string, term: string) {
-  const normalizedTerm = normalize(term);
-  if (!normalizedTerm) return false;
-  const escaped = normalizedTerm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`\\b${escaped}\\b`).test(text);
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
+
+const KEYWORD_PATTERNS = KEYWORD_EFFECTS.map((effect) => ({
+  effect,
+  patterns: effect.terms
+    .map((term) => normalize(term))
+    .filter(Boolean)
+    .map((term) => new RegExp(`\\b${escapeRegExp(term)}\\b`)),
+}));
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
@@ -142,8 +147,8 @@ export function profileItem(item: ClothingItem): ItemProfile {
   let wind = base.wind;
   let breathability = base.breathability;
 
-  for (const effect of KEYWORD_EFFECTS) {
-    if (!effect.terms.some((term) => hasTerm(text, term))) continue;
+  for (const { effect, patterns } of KEYWORD_PATTERNS) {
+    if (!patterns.some((pattern) => pattern.test(text))) continue;
 
     cues.add(effect.cue);
     warmth += effect.warmth ?? 0;

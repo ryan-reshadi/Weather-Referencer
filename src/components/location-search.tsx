@@ -3,13 +3,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, MapPin, Search, X } from "lucide-react";
+import {
+  locationLabel,
+  locationSearchPath,
+} from "@/lib/weather/location-label";
 import type { Location } from "@/lib/weather/types";
-
-function labelFor(location: Location) {
-  return [location.name, location.admin1, location.countryCode]
-    .filter(Boolean)
-    .join(", ");
-}
 
 export function LocationSearch({
   initialLabel,
@@ -44,10 +42,9 @@ export function LocationSearch({
       setError("");
 
       try {
-        const response = await fetch(
-          `/api/locations?q=${encodeURIComponent(trimmed)}`,
-          { signal: controller.signal },
-        );
+        const response = await fetch(locationSearchPath(trimmed), {
+          signal: controller.signal,
+        });
 
         if (!response.ok) {
           throw new Error("Location search failed.");
@@ -96,7 +93,7 @@ export function LocationSearch({
 
   function select(location: Location) {
     shouldSearch.current = false;
-    const label = labelFor(location);
+    const label = locationLabel(location);
     setQuery(label);
     setOpen(false);
     setActive(-1);

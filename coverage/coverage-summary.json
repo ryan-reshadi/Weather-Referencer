@@ -1,28 +1,28 @@
 {
   "total": {
     "lines": {
-      "total": 471,
-      "covered": 460,
+      "total": 479,
+      "covered": 479,
       "skipped": 0,
-      "pct": 97.66
+      "pct": 100
     },
     "statements": {
-      "total": 506,
-      "covered": 492,
+      "total": 516,
+      "covered": 516,
       "skipped": 0,
-      "pct": 97.23
+      "pct": 100
     },
     "functions": {
-      "total": 149,
-      "covered": 145,
+      "total": 154,
+      "covered": 154,
       "skipped": 0,
-      "pct": 97.31
+      "pct": 100
     },
     "branches": {
-      "total": 403,
-      "covered": 354,
+      "total": 401,
+      "covered": 392,
       "skipped": 0,
-      "pct": 87.84
+      "pct": 97.75
     },
     "branchesTrue": {
       "total": 0,
@@ -163,8 +163,8 @@
   },
   "src/app/(app)/forecast/page.tsx": {
     "lines": {
-      "total": 17,
-      "covered": 17,
+      "total": 16,
+      "covered": 16,
       "skipped": 0,
       "pct": 100
     },
@@ -175,16 +175,16 @@
       "pct": 100
     },
     "statements": {
-      "total": 17,
-      "covered": 17,
+      "total": 16,
+      "covered": 16,
       "skipped": 0,
       "pct": 100
     },
     "branches": {
-      "total": 10,
-      "covered": 7,
+      "total": 2,
+      "covered": 2,
       "skipped": 0,
-      "pct": 70
+      "pct": 100
     }
   },
   "src/app/(app)/wardrobe/page.tsx": {
@@ -629,6 +629,32 @@
       "pct": 100
     }
   },
+  "src/lib/forecast/view.ts": {
+    "lines": {
+      "total": 9,
+      "covered": 9,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 2,
+      "covered": 2,
+      "skipped": 0,
+      "pct": 100
+    },
+    "statements": {
+      "total": 10,
+      "covered": 10,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 8,
+      "covered": 8,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
   "src/lib/recommendation/attributes.ts": {
     "lines": {
       "total": 25,
@@ -650,35 +676,35 @@
     },
     "branches": {
       "total": 12,
-      "covered": 11,
+      "covered": 12,
       "skipped": 0,
-      "pct": 91.66
+      "pct": 100
     }
   },
   "src/lib/recommendation/engine.ts": {
     "lines": {
       "total": 169,
-      "covered": 158,
+      "covered": 169,
       "skipped": 0,
-      "pct": 93.49
+      "pct": 100
     },
     "functions": {
-      "total": 57,
-      "covered": 53,
+      "total": 60,
+      "covered": 60,
       "skipped": 0,
-      "pct": 92.98
+      "pct": 100
     },
     "statements": {
-      "total": 188,
-      "covered": 174,
+      "total": 189,
+      "covered": 189,
       "skipped": 0,
-      "pct": 92.55
+      "pct": 100
     },
     "branches": {
-      "total": 213,
-      "covered": 177,
+      "total": 211,
+      "covered": 211,
       "skipped": 0,
-      "pct": 83.09
+      "pct": 100
     }
   },
   "src/lib/weather/coordinates.ts": {

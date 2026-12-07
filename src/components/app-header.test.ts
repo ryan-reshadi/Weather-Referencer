@@ -16,10 +16,16 @@ vi.mock("@/lib/auth-client", () => ({
   authClient: { signOut: vi.fn() },
 }));
 
+import type { SavedLocation } from "@/lib/saved-locations";
 import { AppHeader } from "./app-header";
 
-function renderHeader(user: { name?: string | null; email: string }) {
-  return renderToStaticMarkup(createElement(AppHeader, { user }));
+function renderHeader(
+  user: { name?: string | null; email: string },
+  savedLocations: SavedLocation[] = [],
+) {
+  return renderToStaticMarkup(
+    createElement(AppHeader, { user, savedLocations }),
+  );
 }
 
 beforeEach(() => {
@@ -54,6 +60,24 @@ describe("AppHeader", () => {
     expect(html).toContain(">P<");
     expect(html).toContain("person@example.com");
     expect(html).toContain('aria-label="Account menu for person@example.com"');
+  });
+
+  it("hands the saved places to the account menu", () => {
+    const html = renderHeader(
+      { name: "Ada Lovelace", email: "person@example.com" },
+      [
+        {
+          id: "place-1",
+          label: "Brooklyn, New York, US",
+          latitude: 40.6501,
+          longitude: -73.9496,
+        },
+      ],
+    );
+
+    // The menu is closed on first render, so the list only shows on open.
+    expect(html).toContain('aria-haspopup="menu"');
+    expect(html).not.toContain("Brooklyn, New York, US");
   });
 
   it("marks wardrobe active for nested wardrobe paths", () => {

@@ -24,12 +24,28 @@ vi.mock("@/lib/auth-client", () => ({
   authClient: { signOut: mocks.signOut },
 }));
 
+import type { SavedLocation } from "@/lib/saved-locations";
 import { AccountMenu } from "./account-menu";
 
 const USER = { name: "Ada Lovelace", email: "ada@example.com" };
 
-function renderMenu() {
-  return render(createElement(AccountMenu, { user: USER }));
+const SAVED: SavedLocation[] = [
+  {
+    id: "place-1",
+    label: "Brooklyn, New York, US",
+    latitude: 40.6501,
+    longitude: -73.9496,
+  },
+  {
+    id: "place-2",
+    label: "London, England, GB",
+    latitude: 51.5074,
+    longitude: -0.1278,
+  },
+];
+
+function renderMenu(savedLocations: SavedLocation[] = SAVED) {
+  return render(createElement(AccountMenu, { user: USER, savedLocations }));
 }
 
 function trigger() {
@@ -72,6 +88,89 @@ describe("AccountMenu", () => {
       screen.getByRole("menuitem", { name: "Settings" }).getAttribute("href"),
     ).toBe("/settings");
     expect(screen.getByRole("menuitem", { name: "Log out" })).toBeTruthy();
+  });
+
+  it("offers the saved places with a way to manage them", () => {
+    renderMenu();
+    openMenu();
+
+    expect(
+      screen.getAllByRole("menuitem").map((item) => item.textContent?.trim()),
+    ).toEqual([
+      "Profile",
+      "Settings",
+      "Brooklyn, New York, US",
+      "London, England, GB",
+      "Manage saved locations",
+      "Log out",
+    ]);
+  });
+
+  it("links every saved place to its forecast", () => {
+    renderMenu();
+    openMenu();
+
+    expect(
+      screen
+        .getByRole("menuitem", { name: "Brooklyn, New York, US" })
+        .getAttribute("href"),
+    ).toBe(
+      "/forecast?lat=40.6501&lon=-73.9496&label=Brooklyn%2C+New+York%2C+US",
+    );
+    expect(
+      screen
+        .getByRole("menuitem", { name: "Manage saved locations" })
+        .getAttribute("href"),
+    ).toBe("/settings#saved-locations");
+  });
+
+  it("offers only the five most recent saved places", () => {
+    renderMenu(
+      Array.from({ length: 7 }, (_, index) => ({
+        id: `place-${index}`,
+        label: `Place ${index}`,
+        latitude: index,
+        longitude: index,
+      })),
+    );
+    openMenu();
+
+    expect(
+      screen.getAllByRole("menuitem").map((item) => item.textContent?.trim()),
+    ).toEqual([
+      "Profile",
+      "Settings",
+      "Place 0",
+      "Place 1",
+      "Place 2",
+      "Place 3",
+      "Place 4",
+      "Manage saved locations",
+      "Log out",
+    ]);
+  });
+
+  it("says how to save a place when none are stored", () => {
+    renderMenu([]);
+    openMenu();
+
+    const empty = screen.getByText(
+      "No saved places yet — open a forecast and choose Save this place.",
+    );
+    expect(empty).toBeTruthy();
+    expect(screen.getByRole("menu").getAttribute("aria-describedby")).toBe(
+      empty.getAttribute("id"),
+    );
+    expect(
+      screen.getByRole("menuitem", { name: "Manage saved locations" }),
+    ).toBeTruthy();
+  });
+
+  it("describes the menu only while the saved list is empty", () => {
+    renderMenu();
+    openMenu();
+
+    expect(screen.getByRole("menu").getAttribute("aria-describedby")).toBeNull();
   });
 
   it("signs out and returns to the home page", async () => {

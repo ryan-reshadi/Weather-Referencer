@@ -32,7 +32,9 @@ afterEach(cleanup);
 
 describe("AppHeader account menu", () => {
   it("closes the menu when the route changes", () => {
-    const { rerender } = render(createElement(AppHeader, { user: USER }));
+    const { rerender } = render(
+      createElement(AppHeader, { user: USER, savedLocations: [] }),
+    );
 
     fireEvent.click(
       screen.getByRole("button", {
@@ -42,7 +44,7 @@ describe("AppHeader account menu", () => {
     expect(screen.getByRole("menu")).toBeTruthy();
 
     mocks.pathname.mockReturnValue("/settings");
-    rerender(createElement(AppHeader, { user: USER }));
+    rerender(createElement(AppHeader, { user: USER, savedLocations: [] }));
 
     expect(screen.queryByRole("menu")).toBeNull();
   });

@@ -14,18 +14,30 @@ import {
   ChevronDown,
   Loader2,
   LogOut,
+  MapPin,
   Settings,
   UserRound,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import {
+  SAVED_LOCATION_MENU_LIMIT,
+  type SavedLocation,
+} from "@/lib/saved-locations";
 import { displayNameForUser, initialsForUser } from "@/lib/user";
+import { forecastPath } from "@/lib/weather/location-label";
 
 type MenuUser = {
   name?: string | null;
   email: string;
 };
 
-export function AccountMenu({ user }: { user: MenuUser }) {
+export function AccountMenu({
+  user,
+  savedLocations,
+}: {
+  user: MenuUser;
+  savedLocations: SavedLocation[];
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -36,6 +48,7 @@ export function AccountMenu({ user }: { user: MenuUser }) {
   const focusFirstOnOpen = useRef(false);
   const menuId = useId();
   const triggerId = useId();
+  const savedEmptyId = useId();
 
   const name = displayNameForUser(user);
   const initials = initialsForUser(user);
@@ -236,6 +249,9 @@ export function AccountMenu({ user }: { user: MenuUser }) {
             id={menuId}
             role="menu"
             aria-labelledby={triggerId}
+            aria-describedby={
+              savedLocations.length === 0 ? savedEmptyId : undefined
+            }
             onKeyDown={handleMenuKeyDown}
             className="p-1.5"
           >
@@ -253,6 +269,48 @@ export function AccountMenu({ user }: { user: MenuUser }) {
               onSelect={() => setOpen(false)}
               icon={<Settings aria-hidden="true" className="size-4" />}
             />
+
+            <div role="separator" className="my-1 border-t border-line" />
+
+            <div role="group" aria-label="Saved locations">
+              <p
+                aria-hidden="true"
+                className="px-3 pb-1 pt-1.5 text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-ink-faint"
+              >
+                Saved locations
+              </p>
+              {savedLocations.length === 0 ? (
+                <p
+                  id={savedEmptyId}
+                  className="px-3 pb-2 text-xs leading-5 text-ink-faint"
+                >
+                  No saved places yet — open a forecast and choose Save this
+                  place.
+                </p>
+              ) : (
+                savedLocations
+                  .slice(0, SAVED_LOCATION_MENU_LIMIT)
+                  .map((place) => (
+                    <MenuLink
+                      key={place.id}
+                      href={forecastPath(place)}
+                      label={place.label}
+                      current={false}
+                      onSelect={() => setOpen(false)}
+                      icon={
+                        <MapPin aria-hidden="true" className="size-4" />
+                      }
+                    />
+                  ))
+              )}
+              <MenuLink
+                href="/settings#saved-locations"
+                label="Manage saved locations"
+                current={false}
+                onSelect={() => setOpen(false)}
+                icon={<Settings aria-hidden="true" className="size-4" />}
+              />
+            </div>
 
             <div role="separator" className="my-1 border-t border-line" />
 
@@ -300,10 +358,10 @@ function MenuLink({
       role="menuitem"
       onClick={onSelect}
       aria-current={current ? "page" : undefined}
-      className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink"
+      className="flex min-w-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink"
     >
       {icon}
-      {label}
+      <span className="truncate">{label}</span>
     </Link>
   );
 }

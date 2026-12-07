@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AccountMenu } from "@/components/account-menu";
 import { Logo } from "@/components/logo";
+import type { SavedLocation } from "@/lib/saved-locations";
 
 const LINKS = [
   { href: "/forecast", label: "Forecast" },
@@ -12,8 +13,10 @@ const LINKS = [
 
 export function AppHeader({
   user,
+  savedLocations,
 }: {
   user: { name?: string | null; email: string };
+  savedLocations: SavedLocation[];
 }) {
   const pathname = usePathname();
 
@@ -45,7 +48,11 @@ export function AppHeader({
         </div>
 
         {/* Remounting on navigation closes the account menu with the route. */}
-        <AccountMenu key={pathname} user={user} />
+        <AccountMenu
+          key={pathname}
+          user={user}
+          savedLocations={savedLocations}
+        />
       </div>
     </header>
   );

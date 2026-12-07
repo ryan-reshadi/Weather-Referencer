@@ -1,13 +1,15 @@
 import type { ReactNode } from "react";
 import { AppHeader } from "@/components/app-header";
+import { getSavedLocations } from "@/lib/data/saved-locations";
 import { requireSession } from "@/lib/session";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const session = await requireSession();
+  const savedLocations = await getSavedLocations(session.user.id);
 
   return (
     <div className="weather-atmosphere min-h-dvh">
-      <AppHeader user={session.user} />
+      <AppHeader user={session.user} savedLocations={savedLocations} />
       <main className="mx-auto w-full max-w-6xl px-5 pb-16 pt-7 sm:px-8 sm:pt-10">
         {children}
       </main>

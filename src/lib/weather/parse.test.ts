@@ -118,7 +118,6 @@ describe("parseGeocoding", () => {
           country_code: "US",
           latitude: 45.52,
           longitude: -122.68,
-          timezone: "America/Los_Angeles",
         },
         {
           id: 2,
@@ -135,12 +134,10 @@ describe("parseGeocoding", () => {
       admin1: "Oregon",
       country: "United States",
       countryCode: "US",
-      timezone: "America/Los_Angeles",
     });
     expect(locations[1]).toMatchObject({
       country: "AU",
       countryCode: "AU",
-      timezone: "auto",
     });
   });
 
@@ -222,7 +219,6 @@ describe("parseGeocoding without country fields", () => {
     expect(location).toMatchObject({
       country: "",
       countryCode: "",
-      timezone: "auto",
       admin1: undefined,
     });
   });
@@ -258,7 +254,6 @@ describe("parseAddresses", () => {
       countryCode: "US",
       latitude: 37.42,
       longitude: -122.08,
-      timezone: "auto",
     });
   });
 
@@ -298,7 +293,6 @@ describe("parseAddresses", () => {
       countryCode: "",
       latitude: 48.85,
       longitude: 2.35,
-      timezone: "auto",
     });
   });
 

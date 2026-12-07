@@ -10,7 +10,6 @@ const portland: Location = {
   countryCode: "US",
   latitude: 45.52345,
   longitude: -122.67621,
-  timezone: "America/Los_Angeles",
 };
 
 const portlandAddress: Location = {
@@ -21,7 +20,6 @@ const portlandAddress: Location = {
   countryCode: "US",
   latitude: 45.5202471,
   longitude: -122.674194,
-  timezone: "auto",
 };
 
 const googleplex: Location = {
@@ -32,7 +30,6 @@ const googleplex: Location = {
   countryCode: "US",
   latitude: 37.4217636,
   longitude: -122.084614,
-  timezone: "auto",
 };
 
 describe("mergeLocations", () => {

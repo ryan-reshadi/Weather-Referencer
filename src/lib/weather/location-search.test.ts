@@ -8,7 +8,6 @@ const PORTLAND = {
   countryCode: "US",
   latitude: 45.52,
   longitude: -122.68,
-  timezone: "America/Los_Angeles",
 };
 
 describe("readLocationSearchResponse", () => {

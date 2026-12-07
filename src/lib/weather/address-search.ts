@@ -1,6 +1,6 @@
 import "server-only";
 
-import { WeatherError } from "./errors";
+import { fetchJson } from "./fetch-json";
 import { parseAddresses } from "./parse";
 import type { Location } from "./types";
 
@@ -9,6 +9,7 @@ const ADDRESS_URL = "https://photon.komoot.io/api/";
 const REQUEST_TIMEOUT_MS = 3_000;
 const USER_AGENT =
   "WeatherReferencer/1.0 (+https://weather-referencer.vercel.app)";
+const SERVICE = "The location service";
 
 /**
  * Street addresses are not part of the Open-Meteo place index, so they come
@@ -27,32 +28,11 @@ export async function searchAddresses(query: string): Promise<Location[]> {
     lang: "en",
   });
 
-  let response: Response;
-
-  try {
-    response = await fetch(`${ADDRESS_URL}?${params}`, {
-      headers: {
-        Accept: "application/json",
-        "User-Agent": USER_AGENT,
-      },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      next: { revalidate: 86_400 },
-    });
-  } catch {
-    throw new WeatherError("The location service could not be reached.");
-  }
-
-  if (!response.ok) {
-    throw new WeatherError("The location service returned an error.");
-  }
-
-  let payload: unknown;
-
-  try {
-    payload = await response.json();
-  } catch {
-    throw new WeatherError("The location service returned invalid data.");
-  }
-
+  const payload = await fetchJson(`${ADDRESS_URL}?${params}`, {
+    revalidate: 86_400,
+    timeoutMs: REQUEST_TIMEOUT_MS,
+    service: SERVICE,
+    headers: { "User-Agent": USER_AGENT },
+  });
   return parseAddresses(payload);
 }

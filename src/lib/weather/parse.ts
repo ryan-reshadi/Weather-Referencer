@@ -15,7 +15,6 @@ const geocodingSchema = z.object({
         country_code: z.string().optional(),
         country: z.string().optional(),
         admin1: z.string().optional(),
-        timezone: z.string().optional(),
       }),
     )
     .optional(),
@@ -86,7 +85,6 @@ export function parseGeocoding(payload: unknown): Location[] {
     countryCode: result.country_code ?? "",
     latitude: result.latitude,
     longitude: result.longitude,
-    timezone: result.timezone ?? "auto",
   }));
 }
 
@@ -130,7 +128,6 @@ export function parseAddresses(payload: unknown): Location[] {
         countryCode: properties.countrycode ?? "",
         latitude,
         longitude,
-        timezone: "auto",
       },
     ];
   });

@@ -34,7 +34,6 @@ const locationPayload = {
       country_code: "US",
       latitude: 45.52345,
       longitude: -122.67621,
-      timezone: "America/Los_Angeles",
     },
   ],
 };
@@ -84,7 +83,11 @@ describe("getForecast", () => {
 
     const [url, init] = fetchMock.mock.calls[0] as [
       string,
-      { headers: Record<string, string>; next: { revalidate: number } },
+      {
+        headers: Record<string, string>;
+        next: { revalidate: number };
+        signal: AbortSignal;
+      },
     ];
     const requestUrl = new URL(url);
 
@@ -98,6 +101,7 @@ describe("getForecast", () => {
       headers: { Accept: "application/json" },
       next: { revalidate: 1_800 },
     });
+    expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
   it("rejects invalid coordinates without calling the network", async () => {
@@ -186,13 +190,12 @@ describe("searchLocations", () => {
         countryCode: "US",
         latitude: 45.52345,
         longitude: -122.67621,
-        timezone: "America/Los_Angeles",
       },
     ]);
 
     const [url, init] = fetchMock.mock.calls[0] as [
       string,
-      { next: { revalidate: number } },
+      { next: { revalidate: number }; signal: AbortSignal },
     ];
     const requestUrl = new URL(url);
 
@@ -200,6 +203,7 @@ describe("searchLocations", () => {
     expect(requestUrl.searchParams.get("name")).toBe("Portland");
     expect(requestUrl.searchParams.get("count")).toBe("5");
     expect(init).toMatchObject({ next: { revalidate: 86_400 } });
+    expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
   it("returns no results for short queries without calling the network", async () => {

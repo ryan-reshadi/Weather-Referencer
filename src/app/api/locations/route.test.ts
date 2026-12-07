@@ -57,7 +57,6 @@ describe("GET /api/locations", () => {
         countryCode: "US",
         latitude: 45.52,
         longitude: -122.68,
-        timezone: "America/Los_Angeles",
       },
     ];
     mocks.searchLocations.mockResolvedValueOnce(locations);
@@ -98,7 +97,6 @@ describe("GET /api/locations", () => {
       countryCode: "US",
       latitude: 37.4217636,
       longitude: -122.084614,
-      timezone: "auto",
     };
     const places = [
       {
@@ -109,7 +107,6 @@ describe("GET /api/locations", () => {
         countryCode: "US",
         latitude: 37.38605,
         longitude: -122.08385,
-        timezone: "America/Los_Angeles",
       },
     ];
     mocks.searchLocations.mockResolvedValueOnce(places);
@@ -135,7 +132,6 @@ describe("GET /api/locations", () => {
       countryCode: "GB",
       latitude: 51.52,
       longitude: -0.158,
-      timezone: "auto",
     };
     mocks.searchLocations.mockRejectedValueOnce(new WeatherError("upstream exploded"));
     mocks.searchAddresses.mockResolvedValueOnce([address]);
@@ -212,7 +208,6 @@ describe("GET /api/locations deadlines", () => {
     countryCode: "US",
     latitude: 37.38605,
     longitude: -122.08385,
-    timezone: "America/Los_Angeles",
   };
   const address = {
     id: "N2192620021",
@@ -222,7 +217,6 @@ describe("GET /api/locations deadlines", () => {
     countryCode: "US",
     latitude: 37.4217636,
     longitude: -122.084614,
-    timezone: "auto",
   };
 
   it("answers with place results when the address lookup outlasts the deadline", async () => {

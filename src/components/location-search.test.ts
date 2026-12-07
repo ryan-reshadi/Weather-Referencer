@@ -21,7 +21,6 @@ const london: Location = {
   countryCode: "GB",
   latitude: 51.5,
   longitude: -0.12,
-  timezone: "Europe/London",
 };
 
 const paris: Location = {
@@ -31,7 +30,6 @@ const paris: Location = {
   countryCode: "FR",
   latitude: 48.85,
   longitude: 2.35,
-  timezone: "Europe/Paris",
 };
 
 const fetchMock = vi.fn();

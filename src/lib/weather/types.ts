@@ -17,7 +17,6 @@ export type Location = {
   countryCode: string;
   latitude: number;
   longitude: number;
-  timezone: string;
 };
 
 export type DailyForecast = {

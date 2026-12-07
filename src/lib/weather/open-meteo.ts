@@ -2,36 +2,14 @@ import "server-only";
 
 import { isValidCoordinates } from "./coordinates";
 import { WeatherError } from "./errors";
+import { fetchJson } from "./fetch-json";
 import { parseForecast, parseGeocoding } from "./parse";
 import type { Forecast, Location } from "./types";
 
 const GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search";
 const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
 const REQUEST_TIMEOUT_MS = 8_000;
-
-async function fetchJson(url: string, revalidate: number) {
-  let response: Response;
-
-  try {
-    response = await fetch(url, {
-      headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      next: { revalidate },
-    });
-  } catch {
-    throw new WeatherError("The weather service could not be reached.");
-  }
-
-  if (!response.ok) {
-    throw new WeatherError("The weather service returned an error.");
-  }
-
-  try {
-    return (await response.json()) as unknown;
-  } catch {
-    throw new WeatherError("The weather service returned invalid data.");
-  }
-}
+const SERVICE = "The weather service";
 
 export async function searchLocations(query: string): Promise<Location[]> {
   const trimmed = query.trim();
@@ -47,7 +25,11 @@ export async function searchLocations(query: string): Promise<Location[]> {
     format: "json",
   });
 
-  const payload = await fetchJson(`${GEOCODING_URL}?${params}`, 86_400);
+  const payload = await fetchJson(`${GEOCODING_URL}?${params}`, {
+    revalidate: 86_400,
+    timeoutMs: REQUEST_TIMEOUT_MS,
+    service: SERVICE,
+  });
   return parseGeocoding(payload);
 }
 
@@ -82,6 +64,10 @@ export async function getForecast(
     precipitation_unit: "mm",
   });
 
-  const payload = await fetchJson(`${FORECAST_URL}?${params}`, 1_800);
+  const payload = await fetchJson(`${FORECAST_URL}?${params}`, {
+    revalidate: 1_800,
+    timeoutMs: REQUEST_TIMEOUT_MS,
+    service: SERVICE,
+  });
   return parseForecast(payload);
 }

@@ -69,7 +69,6 @@ describe("searchAddresses", () => {
         countryCode: "US",
         latitude: 37.4217636,
         longitude: -122.084614,
-        timezone: "auto",
       },
     ]);
 

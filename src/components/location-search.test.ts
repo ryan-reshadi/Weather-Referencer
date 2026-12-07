@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from "react";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ push: vi.fn() }));
@@ -10,7 +10,6 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/forecast",
 }));
 
-import { signInPath } from "@/lib/routing";
 import type { Location } from "@/lib/weather/types";
 import { LocationSearch } from "./location-search";
 
@@ -46,13 +45,6 @@ function jsonResponse(status: number, body: unknown) {
 
 function type(value: string) {
   fireEvent.change(screen.getByRole("combobox"), { target: { value } });
-}
-
-async function searchFor(value: string, response: Response) {
-  fetchMock.mockResolvedValueOnce(response);
-  type(value);
-  await screen.findByRole("listbox").catch(() => null);
-  return response;
 }
 
 beforeEach(() => {

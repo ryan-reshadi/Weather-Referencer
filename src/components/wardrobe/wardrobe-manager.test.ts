@@ -235,7 +235,7 @@ describe("WardrobeManager delete", () => {
     });
   });
 
-  it("falls back to a retry message when the request throws", async () => {
+  it("falls back to a retry message and clears the pending button", async () => {
     mocks.deleteClothingItem.mockRejectedValueOnce(new Error("network"));
     renderManager();
 
@@ -247,5 +247,7 @@ describe("WardrobeManager delete", () => {
         screen.getByText("That item could not be removed. Try again."),
       ).toBeTruthy();
     });
+    expect(screen.queryByText("Removing…")).toBeNull();
+    expect(screen.getByText("Remove")).toBeTruthy();
   });
 });

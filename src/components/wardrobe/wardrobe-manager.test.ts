@@ -1,0 +1,251 @@
+// @vitest-environment jsdom
+import { createElement } from "react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import {   afterEach,
+  beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  deleteClothingItem: vi.fn(),
+  createClothingItem: vi.fn(),
+  updateClothingItem: vi.fn(),
+}));
+
+vi.mock("@/lib/actions/clothing", () => mocks);
+
+import type { ClothingItem } from "@/lib/clothing";
+import { WardrobeManager } from "./wardrobe-manager";
+
+function item(overrides: Partial<ClothingItem> & { id: string; name: string }) {
+  return {
+    type: "sweater" as const,
+    category: "top" as const,
+    descriptors: [],
+    description: "",
+    ...overrides,
+  };
+}
+
+const items: ClothingItem[] = [
+  item({
+    id: "item-1",
+    name: "Wool sweater",
+    descriptors: ["thick", "wool"],
+    description: "Chunky knit for cold mornings.",
+  }),
+  item({
+    id: "item-2",
+    name: "Blue jeans",
+    type: "jeans",
+    category: "bottom",
+  }),
+];
+
+function renderManager(list: ClothingItem[] = items) {
+  return render(createElement(WardrobeManager, { items: list }));
+}
+
+beforeAll(() => {
+  // jsdom has no <dialog> modal implementation.
+  HTMLDialogElement.prototype.showModal = function showModal() {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function close() {
+    this.open = false;
+  };
+});
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+beforeEach(() => {
+  mocks.deleteClothingItem.mockResolvedValue({
+    ok: true,
+    message: "Wardrobe item removed.",
+  });
+});
+
+describe("WardrobeManager empty state", () => {
+  it("invites a first piece when there is nothing in the wardrobe", () => {
+    renderManager([]);
+
+    expect(screen.getByText("Your wardrobe is waiting.")).toBeTruthy();
+    expect(screen.getByText("Add your first piece")).toBeTruthy();
+    expect(screen.queryByText(/Showing/)).toBeNull();
+  });
+
+  it("opens the add form from the empty state", () => {
+    renderManager([]);
+
+    fireEvent.click(screen.getByText("Add your first piece"));
+
+    expect(screen.getByText("New wardrobe item")).toBeTruthy();
+  });
+});
+
+describe("WardrobeManager list", () => {
+  it("shows each piece with its category, type, tags and description", () => {
+    renderManager();
+
+    expect(screen.getByText("Showing 2 of 2 pieces.")).toBeTruthy();
+    expect(screen.getAllByText("Wool sweater").length).toBeGreaterThan(0);
+    expect(screen.getByText("Chunky knit for cold mornings.")).toBeTruthy();
+    expect(screen.getByText("thick")).toBeTruthy();
+    expect(screen.getByText("wool")).toBeTruthy();
+  });
+
+  it("uses the singular for a single piece", () => {
+    renderManager([items[1]]);
+
+    expect(screen.getByText("Showing 1 of 1 piece.")).toBeTruthy();
+  });
+
+  it("filters by search text and can clear the filters", () => {
+    renderManager();
+
+    fireEvent.change(screen.getByPlaceholderText("Search names, tags, descriptions"), {
+      target: { value: "jeans" },
+    });
+
+    expect(screen.getByText("Showing 1 of 2 pieces.")).toBeTruthy();
+    expect(screen.queryByText("Chunky knit for cold mornings.")).toBeNull();
+
+    fireEvent.change(screen.getByPlaceholderText("Search names, tags, descriptions"), {
+      target: { value: "mittens" },
+    });
+
+    expect(screen.getByText("No pieces match that view.")).toBeTruthy();
+
+    fireEvent.click(screen.getByText("Clear filters"));
+
+    expect(screen.getByText("Showing 2 of 2 pieces.")).toBeTruthy();
+  });
+
+  it("clears the search with its clear button", () => {
+    renderManager();
+
+    const search = screen.getByPlaceholderText(
+      "Search names, tags, descriptions",
+    );
+    fireEvent.change(search, { target: { value: "jeans" } });
+    fireEvent.click(screen.getByLabelText("Clear search"));
+
+    expect(screen.getByText("Showing 2 of 2 pieces.")).toBeTruthy();
+  });
+
+  it("filters by category and keeps the counts", () => {
+    renderManager();
+
+    fireEvent.click(screen.getByRole("button", { name: /Bottoms/ }));
+
+    expect(screen.getByText("Showing 1 of 2 pieces.")).toBeTruthy();
+    expect(screen.getByText("Blue jeans")).toBeTruthy();
+    expect(screen.queryByText("Chunky knit for cold mornings.")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: /Bottoms/ }).getAttribute("aria-pressed"),
+    ).toBe("true");
+  });
+
+  it("opens the edit form for a piece", () => {
+    renderManager();
+
+    fireEvent.click(screen.getByLabelText("Edit Wool sweater"));
+
+    expect(screen.getByText("Update this piece")).toBeTruthy();
+  });
+
+  it("adds a piece from the toolbar and closes the form again", () => {
+    renderManager();
+
+    fireEvent.click(screen.getByRole("button", { name: /Add a piece/ }));
+
+    expect(screen.getByText("New wardrobe item")).toBeTruthy();
+
+    fireEvent.click(screen.getByText("Cancel"));
+
+    expect(screen.queryByText("New wardrobe item")).toBeNull();
+  });
+});
+
+describe("WardrobeManager delete", () => {
+  it("asks before removing and reports success", async () => {
+    renderManager();
+
+    fireEvent.click(screen.getByLabelText("Delete Blue jeans"));
+
+    expect(screen.getByRole("alert").textContent).toContain(
+      "Remove Blue jeans from your wardrobe?",
+    );
+
+    fireEvent.click(screen.getByText("Remove"));
+
+    await waitFor(() => {
+      expect(mocks.deleteClothingItem).toHaveBeenCalledWith("item-2");
+    });
+    await waitFor(() => {
+      expect(screen.queryByText("Keep it")).toBeNull();
+    });
+  });
+
+  it("keeps the piece when the request is cancelled", () => {
+    renderManager();
+
+    fireEvent.click(screen.getByLabelText("Delete Blue jeans"));
+    fireEvent.click(screen.getByText("Keep it"));
+
+    expect(screen.queryByText("Keep it")).toBeNull();
+    expect(mocks.deleteClothingItem).not.toHaveBeenCalled();
+  });
+
+  it("shows the server's message when the item cannot be removed", async () => {
+    mocks.deleteClothingItem.mockResolvedValueOnce({
+      ok: false,
+      message: "That wardrobe item could not be found.",
+    });
+    renderManager();
+
+    fireEvent.click(screen.getByLabelText("Delete Blue jeans"));
+    fireEvent.click(screen.getByText("Remove"));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("That wardrobe item could not be found."),
+      ).toBeTruthy();
+    });
+  });
+
+  it("falls back to a message when the server sends none", async () => {
+    mocks.deleteClothingItem.mockResolvedValueOnce({ ok: false });
+    renderManager();
+
+    fireEvent.click(screen.getByLabelText("Delete Blue jeans"));
+    fireEvent.click(screen.getByText("Remove"));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("That item could not be removed."),
+      ).toBeTruthy();
+    });
+  });
+
+  it("falls back to a retry message when the request throws", async () => {
+    mocks.deleteClothingItem.mockRejectedValueOnce(new Error("network"));
+    renderManager();
+
+    fireEvent.click(screen.getByLabelText("Delete Blue jeans"));
+    fireEvent.click(screen.getByText("Remove"));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("That item could not be removed. Try again."),
+      ).toBeTruthy();
+    });
+  });
+});

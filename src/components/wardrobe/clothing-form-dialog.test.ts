@@ -1,0 +1,323 @@
+// @vitest-environment jsdom
+import { createElement, StrictMode } from "react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  createClothingItem: vi.fn(),
+  updateClothingItem: vi.fn(),
+  deleteClothingItem: vi.fn(),
+}));
+
+vi.mock("@/lib/actions/clothing", () => mocks);
+
+import type { ClothingItem } from "@/lib/clothing";
+import { ClothingFormDialog } from "./clothing-form-dialog";
+
+const sweater: ClothingItem = {
+  id: "c5f4b8d0-9b8a-4b5e-8f0c-3a6b9c2d1e4f",
+  name: "Wool sweater",
+  type: "sweater",
+  category: "top",
+  descriptors: ["wool", "chunky knit"],
+  description: "Chunky knit for cold mornings.",
+};
+
+function renderDialog({
+  item = null,
+  onClose = vi.fn(),
+}: { item?: ClothingItem | null; onClose?: () => void } = {}) {
+  return render(createElement(ClothingFormDialog, { item, onClose }));
+}
+
+function submit() {
+  const form = document.querySelector("form");
+  if (!form) throw new Error("form not rendered");
+  fireEvent.submit(form);
+}
+
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal() {
+    // Browsers throw when a dialog that is already open is shown again.
+    if (this.open) throw new DOMException("already open", "InvalidStateError");
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function close() {
+    this.open = false;
+  };
+});
+
+beforeEach(() => {
+  mocks.createClothingItem.mockResolvedValue({ ok: true, itemId: "new" });
+  mocks.updateClothingItem.mockResolvedValue({ ok: true, itemId: sweater.id });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe("ClothingFormDialog create mode", () => {
+  it("starts as a new piece with the type's category already chosen", () => {
+    renderDialog();
+
+    expect(screen.getByText("New wardrobe item")).toBeTruthy();
+    expect(screen.getByLabelText("Name")).toBeTruthy();
+    expect(screen.getByText(/This type is filed under/)).toBeTruthy();
+    expect(screen.getByText("Tops")).toBeTruthy();
+    expect(screen.queryByLabelText("Category")).toBeNull();
+    expect(screen.getByText("Add to wardrobe")).toBeTruthy();
+  });
+
+  it("asks for a category when the type is other", () => {
+    renderDialog();
+
+    fireEvent.change(screen.getByLabelText("Type"), {
+      target: { value: "other" },
+    });
+
+    expect(screen.getByLabelText("Category")).toBeTruthy();
+    expect(screen.queryByText(/This type is filed under/)).toBeNull();
+  });
+
+  it("files a known type under its own category", () => {
+    renderDialog();
+
+    fireEvent.change(screen.getByLabelText("Type"), {
+      target: { value: "jeans" },
+    });
+
+    expect(screen.getByText(/This type is filed under/)).toBeTruthy();
+    expect(screen.getByText("Bottoms")).toBeTruthy();
+    expect(screen.queryByLabelText("Category")).toBeNull();
+  });
+
+  it("lets an other item choose its category", () => {
+    renderDialog();
+
+    fireEvent.change(screen.getByLabelText("Type"), {
+      target: { value: "other" },
+    });
+    const category = screen.getByLabelText("Category") as HTMLSelectElement;
+    fireEvent.change(category, { target: { value: "bottom" } });
+
+    expect(category.value).toBe("bottom");
+  });
+
+  it("toggles a preset descriptor on and off", () => {
+    const { container } = renderDialog();
+    const wool = screen.getByRole("button", { name: "wool" });
+
+    fireEvent.click(wool);
+
+    expect(wool.getAttribute("aria-pressed")).toBe("true");
+    expect(
+      Array.from(container.querySelectorAll('input[name="descriptors"]')).map(
+        (input) => (input as HTMLInputElement).value,
+      ),
+    ).toEqual(["wool"]);
+
+    fireEvent.click(wool);
+
+    expect(wool.getAttribute("aria-pressed")).toBe("false");
+    expect(container.querySelectorAll('input[name="descriptors"]')).toHaveLength(0);
+  });
+
+  it("stops at eight descriptors", () => {
+    renderDialog();
+    const presets = ["thin", "thick", "fuzzy", "fleece", "wool", "waterproof", "windproof", "warm"];
+
+    for (const preset of presets) {
+      fireEvent.click(screen.getByRole("button", { name: preset }));
+    }
+    fireEvent.click(screen.getByRole("button", { name: "breathable" }));
+
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Use up to 8 descriptors.",
+    );
+
+    fireEvent.change(screen.getByLabelText("Custom descriptor"), {
+      target: { value: "corduroy" },
+    });
+    fireEvent.click(screen.getByText("Add"));
+
+    expect(screen.queryByText("corduroy")).toBeNull();
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Use up to 8 descriptors.",
+    );
+  });
+
+  it("adds a custom tag and rejects duplicates and long tags", () => {
+    renderDialog();
+    const input = screen.getByLabelText("Custom descriptor");
+
+    fireEvent.change(input, { target: { value: "   " } });
+    fireEvent.click(screen.getByText("Add"));
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    fireEvent.change(input, { target: { value: "Cotton Blend" } });
+    fireEvent.click(screen.getByText("Add"));
+    expect(screen.getByText("cotton blend")).toBeTruthy();
+
+    fireEvent.change(input, { target: { value: "cotton blend" } });
+    fireEvent.click(screen.getByText("Add"));
+    expect(screen.getByRole("alert").textContent).toBe(
+      "That descriptor is already selected.",
+    );
+
+    fireEvent.change(input, { target: { value: "x".repeat(25) } });
+    fireEvent.click(screen.getByText("Add"));
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Keep custom tags under 24 characters.",
+    );
+  });
+
+  it("adds a custom tag with the Enter key only", () => {
+    renderDialog();
+    const input = screen.getByLabelText("Custom descriptor");
+
+    fireEvent.change(input, { target: { value: "linen" } });
+    fireEvent.keyDown(input, { key: "a" });
+    expect(screen.queryByText("linen")).toBeNull();
+
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(screen.getByText("linen")).toBeTruthy();
+  });
+
+  it("keeps the typed description", () => {
+    renderDialog();
+
+    fireEvent.change(screen.getByLabelText(/Description/), {
+      target: { value: "Lightweight cotton that dries quickly." },
+    });
+
+    expect(
+      (screen.getByLabelText(/Description/) as HTMLTextAreaElement).value,
+    ).toBe("Lightweight cotton that dries quickly.");
+  });
+});
+
+describe("ClothingFormDialog validation", () => {
+  it("shows the field messages the form action returns", async () => {
+    mocks.createClothingItem.mockResolvedValueOnce({
+      ok: false,
+      message: "Check the highlighted fields.",
+      fieldErrors: {
+        name: "Give the item a name.",
+        type: "Choose a clothing type.",
+        descriptors: "Use up to 8 descriptors.",
+        description: "Keep the description under 500 characters.",
+      },
+    });
+    renderDialog();
+
+    submit();
+
+    await waitFor(() => {
+      expect(screen.getByText("Give the item a name.")).toBeTruthy();
+    });
+    expect(screen.getByText("Check the highlighted fields.")).toBeTruthy();
+    expect(screen.getByText("Keep the description under 500 characters.")).toBeTruthy();
+    expect(screen.getByLabelText("Name").getAttribute("aria-invalid")).toBe(
+      "true",
+    );
+  });
+
+  it("shows the category message for an other item", async () => {
+    mocks.createClothingItem.mockResolvedValueOnce({
+      ok: false,
+      fieldErrors: { category: "Choose a category for this item." },
+    });
+    renderDialog();
+
+    fireEvent.change(screen.getByLabelText("Type"), {
+      target: { value: "other" },
+    });
+    submit();
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Choose a category for this item."),
+      ).toBeTruthy();
+    });
+  });
+
+  it("closes once the piece is saved", async () => {
+    const onClose = vi.fn();
+    renderDialog({ onClose });
+
+    fireEvent.change(screen.getByLabelText("Name"), {
+      target: { value: "Rain shell" },
+    });
+    submit();
+
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalled();
+    });
+    expect(mocks.createClothingItem).toHaveBeenCalled();
+  });
+});
+
+describe("ClothingFormDialog edit mode", () => {
+  it("prefills the piece and saves changes through the update action", async () => {
+    renderDialog({ item: sweater });
+
+    expect(screen.getByText("Update this piece")).toBeTruthy();
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe(
+      "Wool sweater",
+    );
+    expect(screen.getByText("chunky knit")).toBeTruthy();
+    expect(screen.getByText("Save changes")).toBeTruthy();
+
+    submit();
+
+    await waitFor(() => {
+      expect(mocks.updateClothingItem).toHaveBeenCalled();
+    });
+    expect(mocks.createClothingItem).not.toHaveBeenCalled();
+  });
+
+  it("removes a custom tag when it is clicked", () => {
+    renderDialog({ item: sweater });
+
+    fireEvent.click(screen.getByText("chunky knit"));
+
+    expect(screen.queryByText("chunky knit")).toBeNull();
+  });
+});
+
+describe("ClothingFormDialog mounting", () => {
+  it("opens once even when effects run twice", () => {
+    render(
+      createElement(
+        StrictMode,
+        null,
+        createElement(ClothingFormDialog, { item: null, onClose: vi.fn() }),
+      ),
+    );
+
+    expect(screen.getByText("Add a piece")).toBeTruthy();
+    expect((document.querySelector("dialog") as HTMLDialogElement).open).toBe(
+      true,
+    );
+  });
+});
+
+describe("ClothingFormDialog closing", () => {
+  it("closes from the close button, cancel, backdrop, and Escape", () => {
+    const onClose = vi.fn();
+    const { container } = renderDialog({ onClose });
+    const dialog = container.querySelector("dialog");
+    if (!dialog) throw new Error("dialog not rendered");
+
+    fireEvent.click(screen.getByLabelText("Close dialog"));
+    fireEvent.click(screen.getByText("Cancel"));
+
+    fireEvent.click(dialog);
+    const cancel = new Event("cancel", { bubbles: false, cancelable: true });
+    dialog.dispatchEvent(cancel);
+
+    expect(onClose).toHaveBeenCalledTimes(4);
+    expect(cancel.defaultPrevented).toBe(true);
+  });
+});

@@ -7,13 +7,13 @@ Search a place, review the forecast, and get up to three ranked outfits per day.
 ## Stack
 
 - Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4
-- Better Auth with Google OAuth
+- Better Auth with email/password sign-in and optional Google OAuth
 - Drizzle ORM + Neon Postgres
 - Open-Meteo forecast and geocoding APIs
 
 ## Features
 
-- Google sign-in; every wardrobe row is scoped to the signed-in user.
+- Email and password sign-in with an optional Google button; every wardrobe row is scoped to the signed-in user.
 - Five-day forecast with actual and feels-like temperatures, rain chance and amount, humidity, wind, and UV.
 - Location search with keyboard navigation; the selected place is stored in the URL.
 - Wardrobe catalogue with search, category filters, descriptor chips, custom tags, descriptions, edit, and two-step delete.
@@ -27,14 +27,14 @@ Search a place, review the forecast, and get up to three ranked outfits per day.
 npm install
 cp .env.example .env.local
 # Fill in DATABASE_URL, DATABASE_URL_UNPOOLED, BETTER_AUTH_SECRET,
-# BETTER_AUTH_URL, and Google OAuth credentials.
+# BETTER_AUTH_URL. Google OAuth credentials are optional.
 npm run db:migrate
 npm run dev
 ```
 
 Open <http://localhost:3000>.
 
-Google sign-in is disabled with a visible note until both Google credentials are present. The rest of the app can be run locally without them, but protected routes require a signed-in session. Restart the server after adding them: the provider list is read at startup, so a running dev server keeps serving the old state.
+Email and password sign-in works without any third-party account, so the app is usable as soon as the database variables are set. Google is optional: its button stays hidden until both Google credentials are present, and is disabled with a visible note on the form if only one is set. Restart the server after adding them, because the provider list is read at startup. Protected routes require a signed-in session either way.
 
 ## Environment variables
 
@@ -49,7 +49,7 @@ Google sign-in is disabled with a visible note until both Google credentials are
 
 Never commit `.env.local` or paste secrets into client code. On Vercel, set them in **Project → Settings → Environment Variables**.
 
-## Google OAuth
+## Optional: Google OAuth
 
 Create a Google Cloud OAuth **Web application** client with these redirect URIs:
 

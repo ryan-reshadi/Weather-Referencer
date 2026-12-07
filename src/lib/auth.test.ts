@@ -2,6 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type AuthConfig = {
   socialProviders?: Record<string, unknown>;
+  emailAndPassword?: {
+    enabled?: boolean;
+    requireEmailVerification?: boolean;
+    autoSignIn?: boolean;
+    minPasswordLength?: number;
+  };
   trustedOrigins?: string[];
   session?: { cookieCache?: { enabled?: boolean; maxAge?: number } };
   plugins?: unknown[];
@@ -45,6 +51,12 @@ describe("auth configuration", () => {
     expect(googleConfigured).toBe(false);
     expect(mocks.betterAuth.mock.calls[0]?.[0]).toMatchObject({
       socialProviders: {},
+      emailAndPassword: {
+        enabled: true,
+        requireEmailVerification: false,
+        autoSignIn: true,
+        minPasswordLength: 8,
+      },
     });
   });
 
@@ -122,6 +134,12 @@ describe("auth configuration", () => {
       expect.objectContaining({ provider: "pg" }),
     );
     expect(config).toMatchObject({
+      emailAndPassword: {
+        enabled: true,
+        requireEmailVerification: false,
+        autoSignIn: true,
+        minPasswordLength: 8,
+      },
       session: { cookieCache: { enabled: true, maxAge: 300 } },
       trustedOrigins: [
         "https://weather.test",

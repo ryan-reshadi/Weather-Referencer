@@ -26,6 +26,12 @@ export const auth = betterAuth({
           },
         }
       : {},
+  emailAndPassword: {
+    enabled: true,
+    requireEmailVerification: false,
+    autoSignIn: true,
+    minPasswordLength: 8,
+  },
   session: {
     cookieCache: {
       enabled: true,

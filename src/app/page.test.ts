@@ -13,14 +13,23 @@ const mocks = vi.hoisted(() => ({
   redirect: vi.fn(() => {
     throw new Error("NEXT_REDIRECT");
   }),
+  googleConfigured: { value: false },
   signIn: vi.fn<(props: SignInProps) => string>(() => "signin"),
+  authForm: vi.fn<(props: { callbackURL?: string }) => string>(() => "authform"),
 }));
 
 vi.mock("@/lib/session", () => ({ getSession: mocks.getSession }));
-vi.mock("@/lib/auth", () => ({ googleConfigured: false }));
+vi.mock("@/lib/auth", () => ({
+  get googleConfigured() {
+    return mocks.googleConfigured.value;
+  },
+}));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/components/sign-in-button", () => ({
   SignInButton: mocks.signIn,
+}));
+vi.mock("@/components/auth-form", () => ({
+  AuthForm: mocks.authForm,
 }));
 
 import Home from "./page";
@@ -28,6 +37,7 @@ import Home from "./page";
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.getSession.mockResolvedValue(null);
+  mocks.googleConfigured.value = false;
 });
 
 async function renderHome(params: Record<string, string> = {}) {
@@ -36,44 +46,58 @@ async function renderHome(params: Record<string, string> = {}) {
 }
 
 describe("Home", () => {
-  it("renders the landing page with the default destination", async () => {
+  it("renders the credential form and links the header to it", async () => {
     const html = await renderHome();
 
     expect(html).toContain("Dress for the sky.");
     expect(html).toContain("Weather data by Open-Meteo");
-    expect(mocks.signIn.mock.calls[2]?.[0]).toMatchObject({
-      label: "Start with Google",
-      showNote: false,
+    expect(html).toContain('id="sign-in"');
+    expect(html).toContain('href="#sign-in"');
+    expect(mocks.authForm).toHaveBeenCalledTimes(1);
+    expect(mocks.authForm.mock.calls[0]?.[0]).toEqual({
+      callbackURL: "/forecast",
     });
-    expect(mocks.signIn).toHaveBeenCalledTimes(3);
-    expect(mocks.signIn.mock.calls.map(([props]) => props.callbackURL)).toEqual([
-      "/forecast",
-      "/forecast",
-      "/forecast",
-    ]);
-    expect(
-      mocks.signIn.mock.calls.every(([props]) => props.configured === false),
-    ).toBe(true);
   });
 
-  it("preserves an allowed next destination for every sign-in control", async () => {
+  it("hides the Google button until both credentials are configured", async () => {
+    await renderHome();
+
+    expect(mocks.signIn).not.toHaveBeenCalled();
+  });
+
+  it("shows the Google button above the form once configured", async () => {
+    mocks.googleConfigured.value = true;
+
+    const html = await renderHome();
+
+    expect(html).toContain("or");
+    expect(mocks.signIn).toHaveBeenCalledTimes(1);
+    expect(mocks.signIn.mock.calls[0]?.[0]).toEqual({
+      configured: true,
+      callbackURL: "/forecast",
+      showNote: false,
+    });
+  });
+
+  it("preserves an allowed next destination for the form and Google", async () => {
+    mocks.googleConfigured.value = true;
+
     await renderHome({ next: "/wardrobe?tab=all" });
 
-    expect(mocks.signIn.mock.calls.map(([props]) => props.callbackURL)).toEqual([
-      "/wardrobe?tab=all",
-      "/wardrobe?tab=all",
-      "/wardrobe?tab=all",
-    ]);
+    expect(mocks.authForm.mock.calls[0]?.[0]).toEqual({
+      callbackURL: "/wardrobe?tab=all",
+    });
+    expect(mocks.signIn.mock.calls[0]?.[0]).toMatchObject({
+      callbackURL: "/wardrobe?tab=all",
+    });
   });
 
   it("rejects an external next destination", async () => {
     await renderHome({ next: "https://example.com" });
 
-    expect(mocks.signIn.mock.calls.map(([props]) => props.callbackURL)).toEqual([
-      "/forecast",
-      "/forecast",
-      "/forecast",
-    ]);
+    expect(mocks.authForm.mock.calls[0]?.[0]).toEqual({
+      callbackURL: "/forecast",
+    });
   });
 
   it("redirects a signed-in visitor to the requested destination", async () => {
@@ -84,6 +108,7 @@ describe("Home", () => {
     ).rejects.toThrow("NEXT_REDIRECT");
 
     expect(mocks.redirect).toHaveBeenCalledWith("/wardrobe?tab=all");
+    expect(mocks.authForm).not.toHaveBeenCalled();
     expect(mocks.signIn).not.toHaveBeenCalled();
   });
 });

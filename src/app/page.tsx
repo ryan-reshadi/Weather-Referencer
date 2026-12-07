@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CloudRain, CloudSun, Shirt, Sparkles } from "lucide-react";
 import { Logo } from "@/components/logo";
+import { AuthForm } from "@/components/auth-form";
 import { SignInButton } from "@/components/sign-in-button";
 import { WeatherIcon } from "@/components/weather-icon";
 import { googleConfigured } from "@/lib/auth";
@@ -61,12 +62,12 @@ export default async function Home({
           >
             How it works
           </Link>
-          <SignInButton
-            configured={googleConfigured}
-            callbackURL={callbackURL}
-            label="Sign in"
-            showNote={false}
-          />
+          <Link
+            href="#sign-in"
+            className="pressable rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-paper hover:bg-sky-deep"
+          >
+            Sign in
+          </Link>
         </div>
       </header>
 
@@ -83,11 +84,29 @@ export default async function Home({
             wardrobe. Know what to wear before you open the closet.
           </p>
 
-          <div className="mt-8 max-w-md">
-            <SignInButton
-              configured={googleConfigured}
-              callbackURL={callbackURL}
-            />
+          <div id="sign-in" className="mt-8 max-w-md scroll-mt-24">
+            <div className="surface p-5 sm:p-6">
+              {googleConfigured && (
+                <>
+                  <SignInButton
+                    configured
+                    callbackURL={callbackURL}
+                    showNote={false}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="my-5 flex items-center gap-3"
+                  >
+                    <span className="h-px flex-1 bg-line" />
+                    <span className="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-ink-faint">
+                      or
+                    </span>
+                    <span className="h-px flex-1 bg-line" />
+                  </div>
+                </>
+              )}
+              <AuthForm callbackURL={callbackURL} />
+            </div>
           </div>
 
           <dl className="mt-11 grid max-w-lg grid-cols-3 gap-4 border-t border-line pt-6">
@@ -236,16 +255,16 @@ export default async function Home({
               Your wardrobe already has the answer.
             </h2>
             <p className="mt-2 max-w-xl text-sm leading-6 text-ink-soft">
-              Sign in with Google, add a few pieces, and let the forecast do the
+              Create an account, add a few pieces, and let the forecast do the
               rest.
             </p>
           </div>
-          <SignInButton
-            configured={googleConfigured}
-            callbackURL={callbackURL}
-            label="Start with Google"
-            showNote={false}
-          />
+          <Link
+            href="#sign-in"
+            className="pressable inline-flex items-center justify-center rounded-full bg-ink px-6 py-3.5 text-sm font-semibold text-paper shadow-lift hover:bg-sky-deep"
+          >
+            Get started
+          </Link>
         </div>
       </section>
       </main>

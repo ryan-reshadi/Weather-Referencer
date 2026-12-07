@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { methodNotAllowed } from "@/lib/http/method-not-allowed";
 import { getSessionFromRequest } from "@/lib/session";
 import { searchAddresses } from "@/lib/weather/address-search";
 import { WeatherError } from "@/lib/weather/errors";
@@ -62,17 +63,14 @@ function startDeadline(ms: number) {
 }
 
 /** The search endpoint is read-only; answer every other method in kind. */
-function methodNotAllowed(): Response {
-  return NextResponse.json(
-    { error: "Method not allowed." },
-    { status: 405, headers: { Allow: "GET" } },
-  );
+function readOnly() {
+  return methodNotAllowed("GET");
 }
 
-export const POST = methodNotAllowed;
-export const PUT = methodNotAllowed;
-export const PATCH = methodNotAllowed;
-export const DELETE = methodNotAllowed;
+export const POST = readOnly;
+export const PUT = readOnly;
+export const PATCH = readOnly;
+export const DELETE = readOnly;
 
 export async function GET(request: Request) {
   const session = await getSessionFromRequest(request);

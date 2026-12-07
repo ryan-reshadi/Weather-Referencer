@@ -1,20 +1,30 @@
 import "server-only";
 
+import { cache } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { signInPath } from "@/lib/routing";
 
-export async function getSession() {
-  return auth.api.getSession({ headers: await headers() });
+/**
+ * The layout and the page both gate on the session, so one request should
+ * verify it once. React's cache is per request in server rendering and a plain
+ * call elsewhere, which keeps tests and server actions unchanged.
+ */
+const readSession = cache(async () => {
+  const requestHeaders = await headers();
+  return auth.api.getSession({ headers: requestHeaders });
+});
+
+export function getSession() {
+  return readSession();
 }
 
 export async function requireSession() {
-  const session = await getSession();
+  const session = await readSession();
 
   if (!session) {
-    const requestHeaders = await headers();
-    const requestedPath = requestHeaders.get("x-pathname");
+    const requestedPath = (await headers()).get("x-pathname");
 
     redirect(requestedPath ? signInPath(requestedPath) : "/");
   }

@@ -184,7 +184,7 @@ export function LocationSearch({
             }
             autoComplete="off"
             spellCheck={false}
-            placeholder="City or town"
+            placeholder="City, town, or address"
             value={query}
             onChange={(event) => {
               const value = event.target.value;

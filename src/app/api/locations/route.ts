@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionFromRequest } from "@/lib/session";
+import { searchAddresses } from "@/lib/weather/address-search";
 import { WeatherError } from "@/lib/weather/errors";
+import { mergeLocations } from "@/lib/weather/location-merge";
 import { searchLocations } from "@/lib/weather/open-meteo";
 
 const querySchema = z.string().trim().min(2).max(80);
@@ -21,7 +23,27 @@ export async function GET(request: Request) {
   }
 
   try {
-    const results = await searchLocations(parsed.data);
+    const [places, addresses] = await Promise.allSettled([
+      searchLocations(parsed.data),
+      searchAddresses(parsed.data),
+    ]);
+
+    const results = mergeLocations(
+      places.status === "fulfilled" ? places.value : [],
+      addresses.status === "fulfilled" ? addresses.value : [],
+    );
+
+    if (!results.length) {
+      const failure =
+        places.status === "rejected"
+          ? places.reason
+          : addresses.status === "rejected"
+            ? addresses.reason
+            : null;
+
+      if (failure) throw failure;
+    }
+
     return NextResponse.json(
       { results },
       {

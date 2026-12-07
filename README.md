@@ -9,13 +9,13 @@ Search a place, review the forecast, and get up to three ranked outfits per day.
 - Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4
 - Better Auth with email/password sign-in and optional Google OAuth
 - Drizzle ORM + Neon Postgres
-- Open-Meteo forecast and geocoding APIs
+- Open-Meteo forecast and place search, Photon address search
 
 ## Features
 
 - Email and password sign-in with an optional Google button; every wardrobe row is scoped to the signed-in user.
 - Five-day forecast with actual and feels-like temperatures, rain chance and amount, humidity, wind, and UV.
-- Location search with keyboard navigation; the selected place is stored in the URL.
+- Location search by city, town, or full street address, with keyboard navigation; the selected place is stored in the URL.
 - Wardrobe catalogue with search, category filters, descriptor chips, custom tags, descriptions, edit, and two-step delete.
 - Deterministic recommendation engine that derives warmth, rain, wind, and breathability from item type, descriptors, and description keywords.
 - Up to three outfit options per day with reasons, warnings, and missing categories.
@@ -79,3 +79,4 @@ npm run db:studio    # inspect the database
 - Design and product decisions live in `docs/superpowers/specs/`.
 - Backend and frontend implementation plans live in `docs/plans/`.
 - Weather data by [Open-Meteo](https://open-meteo.com/), licensed under CC BY 4.0.
+- Address search by [Photon](https://photon.komoot.io/), using data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), licensed under ODbL.

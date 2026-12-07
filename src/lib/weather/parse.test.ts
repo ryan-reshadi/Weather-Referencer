@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isValidCoordinates, parseCoordinates } from "./coordinates";
 import { WeatherError } from "./errors";
-import { parseForecast, parseGeocoding } from "./parse";
+import { parseAddresses, parseForecast, parseGeocoding } from "./parse";
 
 const forecastPayload = {
   timezone: "America/New_York",
@@ -225,5 +225,112 @@ describe("parseGeocoding without country fields", () => {
       timezone: "auto",
       admin1: undefined,
     });
+  });
+});
+
+describe("parseAddresses", () => {
+  function feature(properties: Record<string, unknown>, coordinates = [-122.08, 37.42]) {
+    return { geometry: { type: "Point", coordinates }, properties };
+  }
+
+  it("builds an exact street address with its city", () => {
+    const [location] = parseAddresses({
+      features: [
+        feature({
+          osm_type: "N",
+          osm_id: 2192620021,
+          housenumber: "1600",
+          street: "Amphitheatre Parkway",
+          name: "Googleplex",
+          city: "Mountain View",
+          state: "California",
+          country: "United States",
+          countrycode: "US",
+        }),
+      ],
+    });
+
+    expect(location).toEqual({
+      id: "N2192620021",
+      name: "1600 Amphitheatre Parkway",
+      admin1: "Mountain View",
+      country: "United States",
+      countryCode: "US",
+      latitude: 37.42,
+      longitude: -122.08,
+      timezone: "auto",
+    });
+  });
+
+  it("uses the street name and state when a result has no city", () => {
+    const [location] = parseAddresses({
+      features: [
+        feature({
+          osm_type: "W",
+          osm_id: 42,
+          name: "Baker Street",
+          street: "Baker Street",
+          state: "England",
+          countrycode: "GB",
+        }),
+      ],
+    });
+
+    expect(location).toMatchObject({
+      id: "W42",
+      name: "Baker Street",
+      admin1: "England",
+      country: "GB",
+      countryCode: "GB",
+    });
+  });
+
+  it("falls back to coordinates for the id and to the street for the name", () => {
+    const [location] = parseAddresses({
+      features: [feature({ street: "Elm Road" }, [2.35, 48.85])],
+    });
+
+    expect(location).toEqual({
+      id: "48.85,2.35",
+      name: "Elm Road",
+      admin1: undefined,
+      country: "",
+      countryCode: "",
+      latitude: 48.85,
+      longitude: 2.35,
+      timezone: "auto",
+    });
+  });
+
+  it("prefers the place name when the house number has no street", () => {
+    const [location] = parseAddresses({
+      features: [
+        feature({
+          osm_id: 99,
+          housenumber: "12",
+          name: "The Old Mill",
+          city: "Lyon",
+          country: "France",
+        }),
+      ],
+    });
+
+    expect(location).toMatchObject({
+      id: "osm99",
+      name: "The Old Mill",
+      admin1: "Lyon",
+      country: "France",
+      countryCode: "",
+    });
+  });
+
+  it("drops unnamed results and reports malformed payloads", () => {
+    expect(
+      parseAddresses({ features: [feature({ osm_id: 7, countrycode: "FR" })] }),
+    ).toEqual([]);
+    expect(parseAddresses({})).toEqual([]);
+    expect(() =>
+      parseAddresses({ features: [{ properties: { name: "Nowhere" } }] }),
+    ).toThrowError(WeatherError);
   });
 });

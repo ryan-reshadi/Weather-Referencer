@@ -10,7 +10,7 @@ export type WeatherIconKey =
   | "sleet";
 
 export type Location = {
-  id: number;
+  id: number | string;
   name: string;
   admin1?: string;
   country: string;

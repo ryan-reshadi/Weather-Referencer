@@ -21,6 +21,29 @@ const geocodingSchema = z.object({
     .optional(),
 });
 
+const photonSchema = z.object({
+  features: z
+    .array(
+      z.object({
+        geometry: z.object({
+          coordinates: z.tuple([z.number(), z.number()]),
+        }),
+        properties: z.object({
+          osm_type: z.string().optional(),
+          osm_id: z.number().optional(),
+          name: z.string().optional(),
+          housenumber: z.string().optional(),
+          street: z.string().optional(),
+          city: z.string().optional(),
+          state: z.string().optional(),
+          country: z.string().optional(),
+          countrycode: z.string().optional(),
+        }),
+      }),
+    )
+    .optional(),
+});
+
 const forecastSchema = z.object({
   timezone: z.string(),
   daily: z.object({
@@ -65,6 +88,52 @@ export function parseGeocoding(payload: unknown): Location[] {
     longitude: result.longitude,
     timezone: result.timezone ?? "auto",
   }));
+}
+
+function addressName(properties: {
+  housenumber?: string;
+  street?: string;
+  name?: string;
+}) {
+  if (properties.housenumber && properties.street) {
+    return `${properties.housenumber} ${properties.street}`;
+  }
+
+  return properties.name ?? properties.street;
+}
+
+/** Photon answers in GeoJSON, with the city and state under separate keys. */
+export function parseAddresses(payload: unknown): Location[] {
+  const parsed = photonSchema.safeParse(payload);
+
+  if (!parsed.success) {
+    throw new WeatherError("The location service returned unexpected data.");
+  }
+
+  return (parsed.data.features ?? []).flatMap((feature) => {
+    const { properties } = feature;
+    const name = addressName(properties);
+
+    if (!name) return [];
+
+    const [longitude, latitude] = feature.geometry.coordinates;
+
+    return [
+      {
+        id:
+          properties.osm_id != null
+            ? `${properties.osm_type ?? "osm"}${properties.osm_id}`
+            : `${latitude},${longitude}`,
+        name,
+        admin1: properties.city ?? properties.state,
+        country: properties.country ?? properties.countrycode ?? "",
+        countryCode: properties.countrycode ?? "",
+        latitude,
+        longitude,
+        timezone: "auto",
+      },
+    ];
+  });
 }
 
 export function parseForecast(payload: unknown): Forecast {

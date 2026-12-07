@@ -82,8 +82,8 @@ function ChooseLocation({ wardrobeCount }: { wardrobeCount: number }) {
           Where are you headed?
         </h1>
         <p className="mt-4 max-w-xl text-pretty text-base leading-7 text-ink-soft">
-          Pick a city or town. We will pull five days of weather and match them
-          to the clothes already in your wardrobe.
+          Pick a city, town, or address. We will pull five days of weather and
+          match them to the clothes already in your wardrobe.
         </p>
       </div>
 

@@ -15,53 +15,19 @@ import {
 } from "lucide-react";
 import { WeatherIcon } from "@/components/weather-icon";
 import { CATEGORY_LABELS, TYPE_LABELS } from "@/lib/clothing";
+import {
+  calendarDate,
+  longDate,
+  temperature,
+  type TemperatureUnit,
+  uvLabel,
+  weekday,
+} from "@/lib/forecast/format";
 import type {
   Outfit,
   RecommendationResult,
 } from "@/lib/recommendation/types";
 import type { Forecast, WeatherIconKey } from "@/lib/weather/types";
-
-type Unit = "c" | "f";
-
-function dateValue(date: string) {
-  const [year, month, day] = date.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day, 12));
-}
-
-function weekday(date: string, long = false) {
-  return new Intl.DateTimeFormat("en-US", {
-    weekday: long ? "long" : "short",
-    timeZone: "UTC",
-  }).format(dateValue(date));
-}
-
-function calendarDate(date: string) {
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  }).format(dateValue(date));
-}
-
-function longDate(date: string) {
-  return new Intl.DateTimeFormat("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    timeZone: "UTC",
-  }).format(dateValue(date));
-}
-
-function temperature(celsius: number, unit: Unit) {
-  return unit === "c" ? Math.round(celsius) : Math.round((celsius * 9) / 5 + 32);
-}
-
-function uvLabel(value: number) {
-  if (value >= 8) return "Very high";
-  if (value >= 6) return "High";
-  if (value >= 3) return "Moderate";
-  return "Low";
-}
 
 function iconTone(icon: WeatherIconKey) {
   if (icon === "sun" || icon === "partly-cloudy") return "text-sun";
@@ -82,7 +48,7 @@ export function ForecastWorkspace({
   wardrobeCount: number;
 }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [unit, setUnit] = useState<Unit>("c");
+  const [unit, setUnit] = useState<TemperatureUnit>("c");
   const selected = recommendations.days[selectedIndex] ?? recommendations.days[0];
   const day = selected.day;
 

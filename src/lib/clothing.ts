@@ -186,6 +186,18 @@ export function resolveCategory(
   return CATEGORY_BY_TYPE[type];
 }
 
+/** The first message per failing field; issues about the whole form map to "form". */
+export function fieldErrorsFrom(error: z.ZodError) {
+  const fieldErrors: Record<string, string> = {};
+
+  for (const issue of error.issues) {
+    const key = String(issue.path[0] ?? "form");
+    fieldErrors[key] ??= issue.message;
+  }
+
+  return fieldErrors;
+}
+
 export function normalizeDescriptors(descriptors: string[]) {
   return [...new Set(descriptors.map((descriptor) => descriptor.trim().toLowerCase()))]
     .filter(Boolean)

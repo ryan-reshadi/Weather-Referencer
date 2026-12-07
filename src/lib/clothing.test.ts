@@ -3,6 +3,7 @@ import {
   CLOTHING_CATEGORIES,
   TYPES_BY_CATEGORY,
   clothingItemInputSchema,
+  fieldErrorsFrom,
   isClothingItemId,
   normalizeDescriptors,
   resolveCategory,
@@ -100,5 +101,36 @@ describe("clothing vocabulary", () => {
     ).toBe(true);
     expect(isClothingItemId("not-a-uuid")).toBe(false);
     expect(isClothingItemId("")).toBe(false);
+  });
+});
+describe("fieldErrorsFrom", () => {
+  it("keeps the first message for each failing field", () => {
+    const parsed = clothingItemInputSchema.safeParse({
+      name: "a",
+      type: "spacesuit",
+    });
+
+    if (parsed.success) throw new Error("expected the item to be rejected");
+
+    expect(fieldErrorsFrom(parsed.error)).toEqual({
+      name: "Give the item a name.",
+      type: "Choose a clothing type.",
+    });
+  });
+
+  it("files a rule about the whole form under form", () => {
+    const withWholeFormRule = clothingItemInputSchema.refine(() => false, {
+      message: "That item cannot be saved.",
+    });
+    const parsed = withWholeFormRule.safeParse({
+      name: "Blue jeans",
+      type: "jeans",
+    });
+
+    if (parsed.success) throw new Error("expected the item to be rejected");
+
+    expect(fieldErrorsFrom(parsed.error)).toEqual({
+      form: "That item cannot be saved.",
+    });
   });
 });

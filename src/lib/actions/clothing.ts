@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import {
   clothingItemInputSchema,
+  fieldErrorsFrom,
   isClothingItemId,
   normalizeDescriptors,
   resolveCategory,
@@ -47,14 +48,10 @@ function parseForm(formData: FormData) {
   const parsed = clothingItemInputSchema.safeParse(readForm(formData));
 
   if (!parsed.success) {
-    const fieldErrors: Record<string, string> = {};
-
-    for (const issue of parsed.error.issues) {
-      const key = String(issue.path[0] ?? "form");
-      fieldErrors[key] ??= issue.message;
-    }
-
-    return { success: false as const, fieldErrors };
+    return {
+      success: false as const,
+      fieldErrors: fieldErrorsFrom(parsed.error),
+    };
   }
 
   const category = resolveCategory(

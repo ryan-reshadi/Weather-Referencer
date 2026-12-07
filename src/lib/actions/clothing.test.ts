@@ -266,3 +266,48 @@ describe("deleteClothingItem", () => {
     expect(mocks.db.delete).not.toHaveBeenCalled();
   });
 });
+describe("form input edges", () => {
+  it("reports missing name and type instead of writing", async () => {
+    const state = await createClothingItem(INITIAL_STATE, new FormData());
+
+    expect(state).toMatchObject({
+      ok: false,
+      fieldErrors: {
+        name: expect.any(String),
+        type: expect.any(String),
+      },
+    });
+    expect(mocks.db.insert).not.toHaveBeenCalled();
+  });
+
+  it("rejects a blank name and too many descriptors", async () => {
+    const state = await createClothingItem(
+      INITIAL_STATE,
+      formData({
+        name: "   ",
+        type: "jeans",
+        descriptors: Array.from({ length: 9 }, (_, index) => `tag-${index}`),
+      }),
+    );
+
+    expect(state.ok).toBe(false);
+    expect(state.fieldErrors).toMatchObject({
+      name: expect.any(String),
+      descriptors: expect.any(String),
+    });
+    expect(mocks.db.insert).not.toHaveBeenCalled();
+  });
+
+  it("treats an update without an id as not found", async () => {
+    const state = await updateClothingItem(
+      INITIAL_STATE,
+      formData({ name: "Blue jeans", type: "jeans" }),
+    );
+
+    expect(state).toEqual({
+      ok: false,
+      message: "That wardrobe item could not be found.",
+    });
+    expect(mocks.db.update).not.toHaveBeenCalled();
+  });
+});

@@ -4,8 +4,9 @@ import { WeatherError } from "./errors";
 import { parseAddresses } from "./parse";
 import type { Location } from "./types";
 
+/** Search waits on both providers, so the address lookup gets a shorter leash. */
 const ADDRESS_URL = "https://photon.komoot.io/api/";
-const REQUEST_TIMEOUT_MS = 8_000;
+const REQUEST_TIMEOUT_MS = 3_000;
 const USER_AGENT =
   "WeatherReferencer/1.0 (+https://weather-referencer.vercel.app)";
 

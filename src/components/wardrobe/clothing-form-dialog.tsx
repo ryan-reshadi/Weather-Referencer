@@ -30,7 +30,7 @@ import {
   requestGarmentDraft,
   PHOTO_UNREADABLE,
 } from "@/lib/vision/photo-client";
-import type { GarmentDraft } from "@/lib/vision/garment";
+import type { GarmentDraft } from "@/lib/vision/contract";
 
 const INITIAL_STATE: ClothingActionState = { ok: false };
 const MAX_DESCRIPTORS = 8;

@@ -1,18 +1,21 @@
+import { DESCRIPTOR_PRESETS, DESCRIPTOR_SET, type ClothingType } from "@/lib/clothing";
 import {
-  CLOTHING_TYPES,
-  DESCRIPTOR_PRESETS,
-  DESCRIPTOR_SET,
-  type ClothingType,
-} from "@/lib/clothing";
+  CLOTHING_PHOTO_TYPES,
+  type GarmentDraft,
+  type GarmentImage,
+  type GarmentResult,
+} from "./contract";
 
-/**
- * "other" is deliberately absent: a photo of a garment should name a real type,
- * so an unrecognisable shot fails as unreadable instead of landing in "other"
- * with a category nobody chose.
- */
-export const CLOTHING_PHOTO_TYPES = CLOTHING_TYPES.filter(
-  (type) => type !== "other",
-);
+// Re-exported so server-side callers keep one import, while the browser reaches
+// the contract directly and never loads this module.
+export { CLOTHING_PHOTO_TYPES } from "./contract";
+export type {
+  GarmentDraft,
+  GarmentFailure,
+  GarmentImage,
+  GarmentImageType,
+  GarmentResult,
+} from "./contract";
 
 const PHOTO_TYPE_SET = new Set<string>(CLOTHING_PHOTO_TYPES);
 
@@ -24,33 +27,6 @@ export const DEFAULT_GARMENT_MODEL = "gemini-3.5-flash-lite";
 
 const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
 const DEFAULT_TIMEOUT_MS = 20_000;
-
-export type GarmentImageType = "image/jpeg" | "image/png" | "image/webp";
-
-export type GarmentImage = {
-  /** Base64 with no `data:` prefix. */
-  image: string;
-  mimeType: GarmentImageType;
-};
-
-/** Only what the wardrobe form accepts, already inside the app's vocabularies. */
-export type GarmentDraft = {
-  name: string;
-  type: ClothingType;
-  descriptors: string[];
-  description: string;
-};
-
-/** Why a photo produced no draft. The endpoint turns each one into a message. */
-export type GarmentFailure =
-  | "not-configured"
-  | "rate-limited"
-  | "provider-error"
-  | "unreadable";
-
-export type GarmentResult =
-  | { ok: true; draft: GarmentDraft }
-  | { ok: false; failure: GarmentFailure };
 
 const TYPE_HINTS = CLOTHING_PHOTO_TYPES.join(", ");
 const DESCRIPTOR_HINTS = DESCRIPTOR_PRESETS.join(", ");

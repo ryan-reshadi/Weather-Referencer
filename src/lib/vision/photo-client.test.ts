@@ -1,0 +1,199 @@
+// @vitest-environment jsdom
+import { readFile } from "node:fs/promises";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { preparePhoto, PHOTO_UNREADABLE } from "./photo-client";
+
+/**
+ * jsdom has no image decoder and no canvas backend, so the browser path is
+ * tested against the same interfaces it uses: createImageBitmap, a 2D context,
+ * and toDataURL. That is the whole surface preparePhoto depends on.
+ */
+
+type FakeBitmap = { width: number; height: number; close: () => void };
+
+let createImageBitmap: ReturnType<typeof vi.fn>;
+let canvas: {
+  width: number;
+  height: number;
+  getContext: ReturnType<typeof vi.fn>;
+  toDataURL: ReturnType<typeof vi.fn>;
+};
+let context: { drawImage: ReturnType<typeof vi.fn> };
+
+function bitmap(width: number, height: number): FakeBitmap {
+  return { width, height, close: vi.fn() };
+}
+
+function photo(name = "shirt.jpg", type = "image/jpeg") {
+  return new File(["pixels"], name, { type });
+}
+
+/** The drawImage size the code asked the canvas for: (source, dx, dy, w, h). */
+function drawnSize() {
+  const [, , , width, height] = context.drawImage.mock.calls[0] as number[];
+  return { width, height };
+}
+
+beforeEach(() => {
+  context = { drawImage: vi.fn() };
+  canvas = {
+    width: 0,
+    height: 0,
+    getContext: vi.fn(() => context),
+    toDataURL: vi.fn(() => "data:image/jpeg;base64,QUJD"),
+  };
+
+  createImageBitmap = vi.fn(async () => bitmap(4000, 3000));
+  vi.stubGlobal("createImageBitmap", createImageBitmap);
+  vi.spyOn(document, "createElement").mockReturnValue(
+    canvas as unknown as HTMLElement,
+  );
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("preparePhoto sizing", () => {
+  it("scales a wide photo down to the long edge", async () => {
+    createImageBitmap.mockResolvedValueOnce(bitmap(4000, 3000));
+
+    const prepared = await preparePhoto(photo());
+
+    expect(canvas.width).toBe(1024);
+    expect(canvas.height).toBe(768);
+    expect(drawnSize()).toEqual({ width: 1024, height: 768 });
+    expect(prepared).toEqual({ image: "QUJD", mimeType: "image/jpeg" });
+  });
+
+  it("scales a tall photo by its height", async () => {
+    createImageBitmap.mockResolvedValueOnce(bitmap(1000, 4000));
+
+    await preparePhoto(photo());
+
+    expect(canvas.width).toBe(256);
+    expect(canvas.height).toBe(1024);
+  });
+
+  it("leaves a small photo at its own size instead of upscaling", async () => {
+    createImageBitmap.mockResolvedValueOnce(bitmap(800, 600));
+
+    await preparePhoto(photo());
+
+    expect(canvas.width).toBe(800);
+    expect(canvas.height).toBe(600);
+    expect(drawnSize()).toEqual({ width: 800, height: 600 });
+  });
+
+  it("rounds a fractional scale to whole pixels", async () => {
+    createImageBitmap.mockResolvedValueOnce(bitmap(3000, 2001));
+
+    await preparePhoto(photo());
+
+    expect(canvas.width).toBe(1024);
+    expect(canvas.height).toBe(683);
+    expect(Number.isInteger(canvas.height)).toBe(true);
+  });
+
+  it("always encodes as JPEG", async () => {
+    await preparePhoto(photo("shirt.png", "image/png"));
+
+    expect(canvas.toDataURL).toHaveBeenCalledWith("image/jpeg", 0.8);
+  });
+
+  it("strips the data URL prefix and keeps only the payload", async () => {
+    canvas.toDataURL.mockReturnValueOnce("data:image/jpeg;base64,WFlaMTIz");
+
+    const prepared = await preparePhoto(photo());
+
+    expect(prepared.image).toBe("WFlaMTIz");
+    expect(prepared.image).not.toContain("data:");
+  });
+});
+
+describe("preparePhoto cleanup", () => {
+  it("closes the decoded bitmap once it has been drawn", async () => {
+    const source = bitmap(1200, 900);
+    createImageBitmap.mockResolvedValueOnce(source);
+
+    await preparePhoto(photo());
+
+    expect(source.close).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes the bitmap even when drawing fails", async () => {
+    const source = bitmap(1200, 900);
+    createImageBitmap.mockResolvedValueOnce(source);
+    context.drawImage.mockImplementationOnce(() => {
+      throw new Error("canvas is tainted");
+    });
+
+    await expect(preparePhoto(photo())).rejects.toThrow("canvas is tainted");
+
+    expect(source.close).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes the bitmap when the canvas yields no payload", async () => {
+    const source = bitmap(1200, 900);
+    createImageBitmap.mockResolvedValueOnce(source);
+    canvas.toDataURL.mockReturnValueOnce("data:,");
+
+    await expect(preparePhoto(photo())).rejects.toThrow(PHOTO_UNREADABLE);
+
+    expect(source.close).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("preparePhoto rejections", () => {
+  it("rejects a file that is not an image before decoding it", async () => {
+    await expect(
+      preparePhoto(photo("notes.pdf", "application/pdf")),
+    ).rejects.toThrow(PHOTO_UNREADABLE);
+
+    expect(createImageBitmap).not.toHaveBeenCalled();
+  });
+
+  it("rejects a photo the browser cannot decode", async () => {
+    createImageBitmap.mockRejectedValueOnce(
+      new DOMException("unsupported", "InvalidStateError"),
+    );
+
+    await expect(preparePhoto(photo("shirt.heic", "image/heic"))).rejects.toThrow(
+      PHOTO_UNREADABLE,
+    );
+  });
+
+  it("rejects when the canvas has no 2D context", async () => {
+    canvas.getContext.mockReturnValueOnce(null);
+
+    await expect(preparePhoto(photo())).rejects.toThrow(PHOTO_UNREADABLE);
+
+    expect(canvas.toDataURL).not.toHaveBeenCalled();
+  });
+
+  it("rejects a data URL with no comma", async () => {
+    canvas.toDataURL.mockReturnValueOnce("not-a-data-url");
+
+    await expect(preparePhoto(photo())).rejects.toThrow(PHOTO_UNREADABLE);
+  });
+});
+
+describe("client bundle boundary", () => {
+  it("never imports the server prompt module", async () => {
+    const source = await readFile("src/lib/vision/photo-client.ts", "utf8");
+
+    expect(source).not.toMatch(/@\/lib\/vision\/garment/);
+    expect(source).not.toContain("GARMENT_INSTRUCTION");
+    expect(source).not.toContain("GARMENT_RESPONSE_SCHEMA");
+    expect(source).not.toContain("process.env");
+  });
+
+  it("keeps the prompt out of the shared contract", async () => {
+    const source = await readFile("src/lib/vision/contract.ts", "utf8");
+
+    expect(source).not.toContain("GARMENT_INSTRUCTION");
+    expect(source).not.toContain("process.env");
+    expect(source).not.toContain("generateContent");
+  });
+});

@@ -1,4 +1,4 @@
-import { CLOTHING_PHOTO_TYPES, type GarmentDraft } from "@/lib/vision/garment";
+import { CLOTHING_PHOTO_TYPES, type GarmentDraft } from "@/lib/vision/contract";
 
 export type PreparedPhoto = {
   image: string;

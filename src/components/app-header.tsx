@@ -6,6 +6,7 @@ import { useTransition } from "react";
 import { LogOut } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { authClient } from "@/lib/auth-client";
+import { displayNameForUser, initialsForUser } from "@/lib/user";
 
 const LINKS = [
   { href: "/forecast", label: "Forecast" },
@@ -21,13 +22,8 @@ export function AppHeader({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
-  const name = user.name?.trim() || user.email;
-  const initials = name
-    .split(/\s+/)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  const name = displayNameForUser(user);
+  const initials = initialsForUser(user);
 
   function signOut() {
     startTransition(async () => {

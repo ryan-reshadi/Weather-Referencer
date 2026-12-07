@@ -79,7 +79,7 @@ export const GARMENT_INSTRUCTION = [
   "description: one or two sentences about what you can see, under 300 characters.",
   "",
   "Only claim a descriptor you can see. Fabric content, waterproofing, wind resistance and breathability are invisible in a photo, so never guess them: when the material matters, describe how it looks and suggest checking the label, for example \"looks like a midweight knit; check the label for wool\".",
-  "Sleeve length is visible, so treat it as a fact rather than a guess: when the sleeves are in frame, add \"long sleeve\" when they reach the wrist and \"short sleeve\" when they end above the elbow, never both. Sleeveless pieces such as a tank top get neither. If the arms are out of frame, cropped, or hidden under another layer, leave sleeve length out.",
+  "Sleeve length is visible, so treat it as a fact rather than a guess: when the sleeves are in frame, add \"long sleeve\" when they reach the wrist, \"short sleeve\" when they end above the elbow, and \"three-quarter sleeve\" when they end at the forearm between elbow and wrist. Pick the one that matches where the hem sits, never round a three-quarter sleeve up to long or down to short, and never add more than one. Sleeveless pieces such as a tank top get none. If the arms are out of frame, cropped, or hidden under another layer, leave sleeve length out.",
   "If the photo shows no clear garment, return an empty name. Never invent a garment that is not there.",
 ].join("\n");
 

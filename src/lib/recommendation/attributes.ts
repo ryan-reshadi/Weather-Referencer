@@ -114,6 +114,18 @@ const KEYWORD_EFFECTS: KeywordEffect[] = [
     cue: "fitted",
   },
   {
+    terms: [
+      "three quarter sleeve",
+      "three quarter sleeves",
+      "three-quarter sleeve",
+      "three-quarter sleeves",
+      "3 4 sleeve",
+      "3/4 sleeve",
+    ],
+    warmth: 0.05,
+    cue: "three-quarter sleeve",
+  },
+  {
     terms: ["long sleeve", "long sleeves", "long-sleeved"],
     warmth: 0.3,
     cue: "long sleeve",

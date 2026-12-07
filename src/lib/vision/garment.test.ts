@@ -169,14 +169,21 @@ describe("the prompt and response schema", () => {
   it("asks for sleeve length only when the arms are in frame", () => {
     expect(GARMENT_INSTRUCTION).toContain("long sleeve");
     expect(GARMENT_INSTRUCTION).toContain("short sleeve");
-    expect(GARMENT_INSTRUCTION).toContain("never both");
+    expect(GARMENT_INSTRUCTION).toContain("never add more than one");
     expect(GARMENT_INSTRUCTION).toContain("out of frame");
   });
 
-  it("offers both sleeve tags in the schema enum", () => {
+  it("asks for a three-quarter sleeve instead of rounding it", () => {
+    expect(GARMENT_INSTRUCTION).toContain("three-quarter sleeve");
+    expect(GARMENT_INSTRUCTION).toContain("forearm");
+    expect(GARMENT_INSTRUCTION).toContain("never round");
+  });
+
+  it("offers every sleeve tag in the schema enum", () => {
     const enumValues = GARMENT_RESPONSE_SCHEMA.properties.descriptors.items.enum;
 
     expect(enumValues).toContain("short sleeve");
+    expect(enumValues).toContain("three-quarter sleeve");
     expect(enumValues).toContain("long sleeve");
   });
 });

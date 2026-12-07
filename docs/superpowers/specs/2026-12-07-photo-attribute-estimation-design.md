@@ -21,7 +21,7 @@ scoring and the database schema are untouched.
 ## Goals
 
 - Read a single garment photo into a draft inside the app's own vocabularies:
-  the 25 real `CLOTHING_TYPES` and the 16 `DESCRIPTOR_PRESETS`.
+  the 25 real `CLOTHING_TYPES` and the 19 `DESCRIPTOR_PRESETS`.
 - Prefill the existing "Add a piece" dialog; keep every field editable.
 - Never save on its own, never invent a garment, never store the image.
 - Fail in plain words, in the form, without losing what the user has typed.

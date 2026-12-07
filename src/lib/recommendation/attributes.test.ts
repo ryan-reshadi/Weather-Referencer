@@ -20,6 +20,25 @@ describe("sleeve length tags", () => {
     );
   });
 
+  it("keeps a three-quarter sleeve between short and long", () => {
+    const short = profileItem(piece(["short sleeve"])).warmth;
+    const threeQuarter = profileItem(piece(["three-quarter sleeve"])).warmth;
+    const long = profileItem(piece(["long sleeve"])).warmth;
+
+    expect(threeQuarter).toBeGreaterThan(short);
+    expect(threeQuarter).toBeLessThan(long);
+    expect(profileItem(piece(["three-quarter sleeve"])).cues).toContain(
+      "three-quarter sleeve",
+    );
+  });
+
+  it("does not read a three-quarter sleeve as a long one", () => {
+    const cues = profileItem(piece(["three-quarter sleeve"])).cues;
+
+    expect(cues).not.toContain("long sleeve");
+    expect(cues).not.toContain("short sleeve");
+  });
+
   it("reports the sleeve length as a cue", () => {
     expect(profileItem(piece(["long sleeve"])).cues).toContain("long sleeve");
     expect(profileItem(piece(["short sleeve"])).cues).toContain("short sleeve");

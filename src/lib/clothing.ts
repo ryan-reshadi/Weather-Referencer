@@ -135,6 +135,7 @@ export const DESCRIPTOR_PRESETS = [
   "loose",
   "fitted",
   "short sleeve",
+  "three-quarter sleeve",
   "long sleeve",
 ] as const;
 

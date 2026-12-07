@@ -16,6 +16,7 @@ describe("proxy", () => {
     expect(response.headers.get("x-middleware-next")).toBeNull();
 
     const location = new URL(response.headers.get("location")!);
+    expect(location.origin).toBe("https://weather.test");
     expect(location.pathname).toBe("/");
     expect(location.searchParams.get("next")).toBe("/wardrobe");
   });

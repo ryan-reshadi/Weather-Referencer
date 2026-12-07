@@ -39,7 +39,7 @@ const forecastSchema = z.object({
   hourly: z
     .object({
       time: z.array(z.string()),
-      relative_humidity_2m: z.array(z.number().nullable()),
+      relative_humidity_2m: z.array(z.number().nullable()).optional(),
     })
     .optional(),
 });
@@ -75,14 +75,17 @@ export function parseForecast(payload: unknown): Forecast {
   }
 
   const { daily, hourly, timezone } = parsed.data;
+  const hasDailyTemperatures =
+    daily.temperature_2m_max.length > 0 && daily.temperature_2m_min.length > 0;
 
-  if (!daily.time.length) {
+  if (!daily.time.length || !hasDailyTemperatures) {
     throw new WeatherError("No forecast is available for that place.", "empty");
   }
 
-  const humidityByDate = hourly
-    ? aggregateHumidity(hourly.time, hourly.relative_humidity_2m)
-    : new Map<string, number>();
+  const humidityByDate =
+    hourly && hourly.relative_humidity_2m
+      ? aggregateHumidity(hourly.time, hourly.relative_humidity_2m)
+      : new Map<string, number>();
 
   const days: DailyForecast[] = daily.time.map((date, index) => {
     const code = numeric(daily.weather_code[index], 3);

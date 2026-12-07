@@ -154,3 +154,76 @@ describe("parseGeocoding", () => {
     );
   });
 });
+describe("parseForecast partial payloads", () => {
+  it("keeps the forecast when the hourly block omits humidity", () => {
+    const forecast = parseForecast({
+      ...forecastPayload,
+      hourly: { time: ["2026-12-06T00:00", "2026-12-06T12:00"] },
+    });
+
+    expect(forecast.days).toHaveLength(2);
+    expect(forecast.days.every((day) => day.humidityMean === 0)).toBe(true);
+  });
+
+  it("falls back per day when a daily series is shorter than the dates", () => {
+    const forecast = parseForecast({
+      ...forecastPayload,
+      daily: {
+        ...forecastPayload.daily,
+        weather_code: [61],
+        precipitation_sum: [3.4],
+      },
+    });
+
+    expect(forecast.days).toHaveLength(2);
+    expect(forecast.days[0]).toMatchObject({
+      weatherCode: 61,
+      rainChance: 65,
+      precipitationMm: 3.4,
+    });
+    expect(forecast.days[1]).toMatchObject({
+      weatherCode: 3,
+      condition: "Overcast",
+      icon: "cloud",
+      rainChance: 0,
+      precipitationMm: 0,
+    });
+  });
+
+  it("reports no forecast instead of zero degree days", () => {
+    expect(() =>
+      parseForecast({
+        ...forecastPayload,
+        daily: {
+          ...forecastPayload.daily,
+          temperature_2m_max: [],
+          temperature_2m_min: [],
+        },
+      }),
+    ).toThrowError(expect.objectContaining({ code: "empty" }));
+  });
+
+  it("reports no forecast when only the minimum temperatures are missing", () => {
+    expect(() =>
+      parseForecast({
+        ...forecastPayload,
+        daily: { ...forecastPayload.daily, temperature_2m_min: [] },
+      }),
+    ).toThrowError(expect.objectContaining({ code: "empty" }));
+  });
+});
+
+describe("parseGeocoding without country fields", () => {
+  it("leaves the country blank when the service omits it", () => {
+    const [location] = parseGeocoding({
+      results: [{ id: 3, name: "Somewhere", latitude: 1, longitude: 2 }],
+    });
+
+    expect(location).toMatchObject({
+      country: "",
+      countryCode: "",
+      timezone: "auto",
+      admin1: undefined,
+    });
+  });
+});

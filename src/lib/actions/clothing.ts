@@ -22,9 +22,15 @@ export type ClothingActionState = {
 };
 
 const ITEM_NOT_FOUND = "That wardrobe item could not be found.";
+/** Reuses the wording the app's error page already shows for an unexpected failure. */
+const SAVE_FAILED = "Something went sideways.";
 
 function notFound(): ClothingActionState {
   return { ok: false, message: ITEM_NOT_FOUND };
+}
+
+function saveFailed(): ClothingActionState {
+  return { ok: false, message: SAVE_FAILED };
 }
 
 function revalidateWardrobe() {
@@ -89,13 +95,22 @@ export async function createClothingItem(
     return { ok: false, fieldErrors: parsed.fieldErrors };
   }
 
-  const [inserted] = await db
-    .insert(clothingItems)
-    .values({
-      userId: session.user.id,
-      ...parsed.data,
-    })
-    .returning({ id: clothingItems.id });
+  let inserted: { id: string } | undefined;
+
+  try {
+    [inserted] = await db
+      .insert(clothingItems)
+      .values({
+        userId: session.user.id,
+        ...parsed.data,
+      })
+      .returning({ id: clothingItems.id });
+  } catch (error) {
+    console.error("Wardrobe item could not be created", error);
+    return saveFailed();
+  }
+
+  if (!inserted) return saveFailed();
 
   revalidateWardrobe();
 
@@ -121,16 +136,23 @@ export async function updateClothingItem(
     return { ok: false, fieldErrors: parsed.fieldErrors };
   }
 
-  const [updated] = await db
-    .update(clothingItems)
-    .set({
-      ...parsed.data,
-      updatedAt: new Date(),
-    })
-    .where(
-      and(eq(clothingItems.id, id), eq(clothingItems.userId, session.user.id)),
-    )
-    .returning({ id: clothingItems.id });
+  let updated: { id: string } | undefined;
+
+  try {
+    [updated] = await db
+      .update(clothingItems)
+      .set({
+        ...parsed.data,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(eq(clothingItems.id, id), eq(clothingItems.userId, session.user.id)),
+      )
+      .returning({ id: clothingItems.id });
+  } catch (error) {
+    console.error("Wardrobe item could not be updated", error);
+    return saveFailed();
+  }
 
   if (!updated) return notFound();
 

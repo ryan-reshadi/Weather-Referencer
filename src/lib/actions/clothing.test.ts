@@ -266,6 +266,60 @@ describe("deleteClothingItem", () => {
     expect(mocks.db.delete).not.toHaveBeenCalled();
   });
 });
+describe("dependency failures", () => {
+  it("reports a failed create instead of throwing", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    mocks.insertReturning.mockRejectedValueOnce(new Error("database down"));
+
+    try {
+      const state = await createClothingItem(
+        INITIAL_STATE,
+        formData({ name: "Test shell", type: "rain-shell" }),
+      );
+
+      expect(state).toEqual({ ok: false, message: "Something went sideways." });
+      expect(mocks.revalidatePath).not.toHaveBeenCalled();
+      expect(consoleError).toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
+  it("reports a create that wrote no row", async () => {
+    mocks.insertReturning.mockResolvedValueOnce([]);
+
+    const state = await createClothingItem(
+      INITIAL_STATE,
+      formData({ name: "Test shell", type: "rain-shell" }),
+    );
+
+    expect(state).toEqual({ ok: false, message: "Something went sideways." });
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("reports a failed update instead of throwing", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    mocks.updateReturning.mockRejectedValueOnce(new Error("database down"));
+
+    try {
+      const state = await updateClothingItem(
+        INITIAL_STATE,
+        formData({ id: ITEM_ID, name: "Jeans", type: "jeans" }),
+      );
+
+      expect(state).toEqual({ ok: false, message: "Something went sideways." });
+      expect(mocks.revalidatePath).not.toHaveBeenCalled();
+      expect(consoleError).toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+});
+
 describe("form input edges", () => {
   it("reports missing name and type instead of writing", async () => {
     const state = await createClothingItem(INITIAL_STATE, new FormData());

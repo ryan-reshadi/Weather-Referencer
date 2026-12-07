@@ -37,10 +37,16 @@ import {
   updateClothingItem,
   type ClothingActionState,
 } from "./clothing";
+import type { SQL } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
 
 const USER_ID = "user-1";
 const ITEM_ID = "c5f4b8d0-9b8a-4b5e-8f0c-3a6b9c2d1e4f";
 const INITIAL_STATE: ClothingActionState = { ok: false };
+
+function whereQuery(call: unknown[]) {
+  return new PgDialect().sqlToQuery(call[0] as SQL);
+}
 
 function formData(values: Record<string, string | string[]>) {
   const form = new FormData();
@@ -167,6 +173,20 @@ describe("updateClothingItem", () => {
     ]);
   });
 
+  it("scopes the update to the signed-in owner", async () => {
+    await updateClothingItem(
+      INITIAL_STATE,
+      formData({ id: ITEM_ID, name: "Jeans", type: "jeans" }),
+    );
+
+    const query = whereQuery(mocks.updateWhere.mock.calls[0] as unknown[]);
+
+    expect(query.sql).toContain('"clothing_items"."id"');
+    expect(query.sql).toContain('"clothing_items"."user_id"');
+    expect(query.params).toContain(ITEM_ID);
+    expect(query.params).toContain(USER_ID);
+  });
+
   it("rejects a malformed id before querying", async () => {
     const state = await updateClothingItem(
       INITIAL_STATE,
@@ -237,6 +257,17 @@ describe("deleteClothingItem", () => {
     ]);
   });
 
+  it("scopes the delete to the signed-in owner", async () => {
+    await deleteClothingItem(ITEM_ID);
+
+    const query = whereQuery(mocks.deleteWhere.mock.calls[0] as unknown[]);
+
+    expect(query.sql).toContain('"clothing_items"."id"');
+    expect(query.sql).toContain('"clothing_items"."user_id"');
+    expect(query.params).toContain(ITEM_ID);
+    expect(query.params).toContain(USER_ID);
+  });
+
   it("rejects a malformed id before querying", async () => {
     const state = await deleteClothingItem("not-a-uuid");
 
@@ -297,6 +328,26 @@ describe("dependency failures", () => {
 
     expect(state).toEqual({ ok: false, message: "Something went sideways." });
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("reports a failed delete instead of throwing", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    mocks.deleteReturning.mockRejectedValueOnce(new Error("database down"));
+
+    try {
+      const state = await deleteClothingItem(ITEM_ID);
+
+      expect(state).toEqual({
+        ok: false,
+        message: "That item could not be removed. Try again.",
+      });
+      expect(mocks.revalidatePath).not.toHaveBeenCalled();
+      expect(consoleError).toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+    }
   });
 
   it("reports a failed update instead of throwing", async () => {

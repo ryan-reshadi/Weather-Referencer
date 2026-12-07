@@ -22,6 +22,7 @@ export type ClothingActionState = {
 };
 
 const ITEM_NOT_FOUND = "That wardrobe item could not be found.";
+const DELETE_FAILED = "That item could not be removed. Try again.";
 /** Reuses the wording the app's error page already shows for an unexpected failure. */
 const SAVE_FAILED = "Something went sideways.";
 
@@ -166,12 +167,22 @@ export async function deleteClothingItem(id: string): Promise<ClothingActionStat
 
   if (!isClothingItemId(id)) return notFound();
 
-  const [deleted] = await db
-    .delete(clothingItems)
-    .where(
-      and(eq(clothingItems.id, id), eq(clothingItems.userId, session.user.id)),
-    )
-    .returning({ id: clothingItems.id });
+  let deleted: { id: string } | undefined;
+
+  try {
+    [deleted] = await db
+      .delete(clothingItems)
+      .where(
+        and(
+          eq(clothingItems.id, id),
+          eq(clothingItems.userId, session.user.id),
+        ),
+      )
+      .returning({ id: clothingItems.id });
+  } catch (error) {
+    console.error("Wardrobe item could not be deleted", error);
+    return { ok: false, message: DELETE_FAILED };
+  }
 
   if (!deleted) return notFound();
 

@@ -53,6 +53,10 @@ describe("readForecastTarget", () => {
     expect(readForecastTarget({ lat: "91", lon: "0" })).toBeNull();
     expect(readForecastTarget({ lat: "45.52", lon: "-181" })).toBeNull();
     expect(readForecastTarget({ lat: "", lon: "" })).toBeNull();
+    expect(readForecastTarget({ lat: "north", lon: "0" })).toBeNull();
+    expect(readForecastTarget({ lat: "45.52", lon: "east" })).toBeNull();
+    expect(readForecastTarget({ lat: "Infinity", lon: "0" })).toBeNull();
+    expect(readForecastTarget({ lat: "1e999", lon: "0" })).toBeNull();
   });
 });
 

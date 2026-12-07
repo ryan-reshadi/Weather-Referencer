@@ -62,6 +62,14 @@ const ITEM: ClothingItem = {
   description: "",
 };
 
+const UNUSABLE_TARGETS: Record<string, string>[] = [
+  { lat: "abc", lon: "0" },
+  { lat: "45.52", lon: "east" },
+  { lat: "1e999", lon: "0" },
+  { lat: "91", lon: "0" },
+  { lat: "45.52" },
+];
+
 const RECOMMENDATIONS = {
   days: [
     {
@@ -133,6 +141,27 @@ describe("ForecastPage", () => {
     }
 
     await expect(page).resolves.toBeTruthy();
+  });
+
+  it.each(UNUSABLE_TARGETS)(
+    "asks for a place when the coordinates are unusable",
+    async (params) => {
+      const html = await renderPage(params);
+
+      expect(html).toContain("Where are you headed?");
+      expect(mocks.getForecast).not.toHaveBeenCalled();
+      expect(mocks.workspace).not.toHaveBeenCalled();
+    },
+  );
+
+  it("reads nothing without a session", async () => {
+    mocks.requireSession.mockRejectedValueOnce(new Error("NEXT_REDIRECT"));
+
+    await expect(
+      renderPage({ lat: "40.6501", lon: "-73.94958" }),
+    ).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.getWardrobe).not.toHaveBeenCalled();
+    expect(mocks.getForecast).not.toHaveBeenCalled();
   });
 
   it("shows a recoverable message when the forecast service fails", async () => {

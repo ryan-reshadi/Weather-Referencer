@@ -1,14 +1,14 @@
 {
   "total": {
     "lines": {
-      "total": 894,
-      "covered": 894,
+      "total": 893,
+      "covered": 893,
       "skipped": 0,
       "pct": 100
     },
     "statements": {
-      "total": 966,
-      "covered": 966,
+      "total": 965,
+      "covered": 965,
       "skipped": 0,
       "pct": 100
     },
@@ -19,8 +19,8 @@
       "pct": 100
     },
     "branches": {
-      "total": 776,
-      "covered": 776,
+      "total": 772,
+      "covered": 772,
       "skipped": 0,
       "pct": 100
     },
@@ -787,8 +787,8 @@
   },
   "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\actions\\clothing.ts": {
     "lines": {
-      "total": 46,
-      "covered": 46,
+      "total": 50,
+      "covered": 50,
       "skipped": 0,
       "pct": 100
     },
@@ -799,8 +799,8 @@
       "pct": 100
     },
     "statements": {
-      "total": 51,
-      "covered": 51,
+      "total": 55,
+      "covered": 55,
       "skipped": 0,
       "pct": 100
     },
@@ -1021,8 +1021,8 @@
   },
   "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\weather\\address-search.ts": {
     "lines": {
-      "total": 16,
-      "covered": 16,
+      "total": 10,
+      "covered": 10,
       "skipped": 0,
       "pct": 100
     },
@@ -1033,14 +1033,14 @@
       "pct": 100
     },
     "statements": {
-      "total": 16,
-      "covered": 16,
+      "total": 10,
+      "covered": 10,
       "skipped": 0,
       "pct": 100
     },
     "branches": {
-      "total": 4,
-      "covered": 4,
+      "total": 2,
+      "covered": 2,
       "skipped": 0,
       "pct": 100
     }
@@ -1093,6 +1093,32 @@
     "branches": {
       "total": 3,
       "covered": 3,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\weather\\fetch-json.ts": {
+    "lines": {
+      "total": 8,
+      "covered": 8,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 1,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 100
+    },
+    "statements": {
+      "total": 8,
+      "covered": 8,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 2,
+      "covered": 2,
       "skipped": 0,
       "pct": 100
     }
@@ -1203,26 +1229,26 @@
   },
   "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\lib\\weather\\open-meteo.ts": {
     "lines": {
-      "total": 22,
-      "covered": 22,
+      "total": 15,
+      "covered": 15,
       "skipped": 0,
       "pct": 100
     },
     "functions": {
-      "total": 3,
-      "covered": 3,
+      "total": 2,
+      "covered": 2,
       "skipped": 0,
       "pct": 100
     },
     "statements": {
-      "total": 22,
-      "covered": 22,
+      "total": 15,
+      "covered": 15,
       "skipped": 0,
       "pct": 100
     },
     "branches": {
-      "total": 6,
-      "covered": 6,
+      "total": 4,
+      "covered": 4,
       "skipped": 0,
       "pct": 100
     }
@@ -1247,8 +1273,8 @@
       "pct": 100
     },
     "branches": {
-      "total": 57,
-      "covered": 57,
+      "total": 55,
+      "covered": 55,
       "skipped": 0,
       "pct": 100
     }

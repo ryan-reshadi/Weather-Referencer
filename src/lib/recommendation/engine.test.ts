@@ -771,3 +771,64 @@ describe("profileItem", () => {
     expect(profileItem(stored).cues).toEqual([]);
   });
 });
+
+describe("degenerate and large wardrobes", () => {
+  it("returns no outfit when the wardrobe has only one layer", () => {
+    const result = recommendOutfits([hotDry], [
+      item("tee", "Cotton tee", "t-shirt", "top"),
+      item("linen", "Linen shirt", "shirt", "top"),
+    ]);
+
+    expect(result.days[0].outfits).toHaveLength(0);
+    expect(result.days[0].warnings.join(" ")).toContain("top and one bottom");
+  });
+
+  it("does not force weather-ineligible items into an outfit", () => {
+    const result = recommendOutfits([coldRain], [
+      item("dress", "Summer dress", "dress", "full_body", ["thin"]),
+      item("sandals", "Leather sandals", "sandals", "footwear"),
+    ]);
+
+    expect(result.days[0].outfits).toHaveLength(0);
+  });
+
+  it("keeps one outfit per core even when several outer layers fit", () => {
+    const result = recommendOutfits([coldRain], [
+      item("sweater", "Wool sweater", "sweater", "top", ["thick", "wool"]),
+      item("jeans", "Blue jeans", "jeans", "bottom"),
+      item("shell", "Rain shell", "rain-shell", "outerwear", ["waterproof"]),
+      item("coat", "Winter coat", "coat", "outerwear", ["insulated"]),
+      item("boots", "Rain boots", "boots", "footwear", ["waterproof"]),
+    ]);
+
+    expect(result.days[0].outfits).toHaveLength(1);
+  });
+
+  it("stays bounded and uses only wardrobe pieces for a large wardrobe", () => {
+    const large: ClothingItem[] = [];
+
+    for (let index = 0; index < 400; index += 1) {
+      large.push(
+        item(`top-${index}`, "Cotton tee", "t-shirt", "top", [
+          index % 2 ? "thick" : "thin",
+        ]),
+        item(`bottom-${index}`, "Blue jeans", "jeans", "bottom"),
+        item(`shoe-${index}`, "Canvas sneakers", "sneakers", "footwear"),
+      );
+    }
+
+    const result = recommendOutfits([coldRain], large);
+    const outfits = result.days[0].outfits;
+    const wardrobeIds = new Set(large.map((entry) => entry.id));
+
+    expect(result.wardrobeCount).toBe(1200);
+    expect(outfits).toHaveLength(3);
+    expect(new Set(outfits.map((outfit) => outfit.id)).size).toBe(3);
+
+    for (const outfit of outfits) {
+      expect(outfit.items.every((entry) => wardrobeIds.has(entry.id))).toBe(
+        true,
+      );
+    }
+  });
+});

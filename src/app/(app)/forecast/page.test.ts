@@ -152,6 +152,37 @@ describe("ForecastPage", () => {
     expect(mocks.workspace).not.toHaveBeenCalled();
   });
 
+  it.each([
+    "The weather service returned an error.",
+    "The forecast service returned unexpected data.",
+  ])("surfaces %s through the error state", async (message) => {
+    mocks.getForecast.mockRejectedValueOnce(new WeatherError(message));
+
+    const html = await renderPage({
+      lat: "40.6501",
+      lon: "-73.94958",
+      label: "Brooklyn, NY",
+    });
+
+    expect(html).toContain("We could not load that forecast.");
+    expect(html).toContain(message);
+    expect(mocks.workspace).not.toHaveBeenCalled();
+  });
+
+  it("turns an unexpected failure into a recoverable message", async () => {
+    mocks.getForecast.mockRejectedValueOnce(new TypeError("boom"));
+
+    const html = await renderPage({
+      lat: "40.6501",
+      lon: "-73.94958",
+      label: "Brooklyn, NY",
+    });
+
+    expect(html).toContain("We could not load that forecast.");
+    expect(html).toContain("The forecast could not be loaded right now.");
+    expect(mocks.workspace).not.toHaveBeenCalled();
+  });
+
   it("passes the forecast, wardrobe count, and label to the workspace", async () => {
     mocks.getWardrobe.mockResolvedValue([ITEM]);
 

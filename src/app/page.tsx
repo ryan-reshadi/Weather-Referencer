@@ -7,6 +7,7 @@ import { SignInButton } from "@/components/sign-in-button";
 import { WeatherIcon } from "@/components/weather-icon";
 import { googleConfigured } from "@/lib/auth";
 import { safeCallbackPath } from "@/lib/routing";
+import { firstParam } from "@/lib/search-params";
 import { getSession } from "@/lib/session";
 
 const FEATURES = [
@@ -34,17 +35,13 @@ type SearchParams = {
   next?: string | string[];
 };
 
-function first(value: string | string[] | undefined) {
-  return Array.isArray(value) ? value[0] : value;
-}
-
 export default async function Home({
   searchParams,
 }: {
   searchParams: Promise<SearchParams>;
 }) {
   const params = await searchParams;
-  const callbackURL = safeCallbackPath(first(params.next));
+  const callbackURL = safeCallbackPath(firstParam(params.next));
   const session = await getSession();
 
   if (session) {

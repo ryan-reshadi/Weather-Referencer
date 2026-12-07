@@ -164,8 +164,6 @@ export const clothingItemInputSchema = z.object({
     .default(""),
 });
 
-export type ClothingItemInput = z.infer<typeof clothingItemInputSchema>;
-
 export type ClothingItem = {
   id: string;
   name: string;
@@ -192,12 +190,6 @@ export function normalizeDescriptors(descriptors: string[]) {
   return [...new Set(descriptors.map((descriptor) => descriptor.trim().toLowerCase()))]
     .filter(Boolean)
     .slice(0, 8);
-}
-
-export function isClothingCategory(
-  value: string,
-): value is ClothingCategory {
-  return (CLOTHING_CATEGORIES as readonly string[]).includes(value);
 }
 
 const UUID_PATTERN =

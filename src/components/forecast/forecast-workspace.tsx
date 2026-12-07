@@ -23,6 +23,7 @@ import {
   uvLabel,
   weekday,
 } from "@/lib/forecast/format";
+import { activeDayIndex } from "@/lib/forecast/selection";
 import type {
   Outfit,
   RecommendationResult,
@@ -49,7 +50,8 @@ export function ForecastWorkspace({
 }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [unit, setUnit] = useState<TemperatureUnit>("c");
-  const selected = recommendations.days[selectedIndex] ?? recommendations.days[0];
+  const activeIndex = activeDayIndex(recommendations.days.length, selectedIndex);
+  const selected = recommendations.days[activeIndex];
   const day = selected.day;
 
   return (
@@ -95,7 +97,7 @@ export function ForecastWorkspace({
       >
         {recommendations.days.map((recommendation, index) => {
           const forecastDay = recommendation.day;
-          const active = index === selectedIndex;
+          const active = index === activeIndex;
 
           return (
             <button
@@ -261,7 +263,7 @@ export function ForecastWorkspace({
               id="outfit-heading"
               className="mt-2 text-2xl font-semibold tracking-[-0.04em] sm:text-3xl"
             >
-              {recommendations.days[selectedIndex]?.outfits.length
+              {selected.outfits.length
                 ? "Outfits from your closet"
                 : "A little more to work with"}
             </h2>

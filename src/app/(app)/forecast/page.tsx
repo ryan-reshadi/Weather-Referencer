@@ -5,6 +5,7 @@ import { ForecastWorkspace } from "@/components/forecast/forecast-workspace";
 import { LocationSearch } from "@/components/location-search";
 import { getWardrobe } from "@/lib/data/wardrobe";
 import { recommendOutfits } from "@/lib/recommendation/engine";
+import { firstParam } from "@/lib/search-params";
 import { requireSession } from "@/lib/session";
 import { parseCoordinates } from "@/lib/weather/coordinates";
 import { weatherErrorMessage } from "@/lib/weather/errors";
@@ -21,10 +22,6 @@ type SearchParams = {
   label?: string | string[];
 };
 
-function first(value: string | string[] | undefined) {
-  return Array.isArray(value) ? value[0] : value;
-}
-
 export default async function ForecastPage({
   searchParams,
 }: {
@@ -33,10 +30,10 @@ export default async function ForecastPage({
   const session = await requireSession();
   const params = await searchParams;
   const coordinates = parseCoordinates(
-    first(params.lat),
-    first(params.lon),
+    firstParam(params.lat),
+    firstParam(params.lon),
   );
-  const labelValue = first(params.label);
+  const labelValue = firstParam(params.label);
 
   const wardrobe = await getWardrobe(session.user.id);
   const label = labelValue?.slice(0, 120) || "Selected location";

@@ -3,7 +3,6 @@ import {
   CLOTHING_CATEGORIES,
   TYPES_BY_CATEGORY,
   clothingItemInputSchema,
-  isClothingCategory,
   isClothingItemId,
   normalizeDescriptors,
   resolveCategory,
@@ -93,11 +92,6 @@ describe("clothing vocabulary", () => {
     expect(
       TYPES_BY_CATEGORY.flatMap((group) => group.types),
     ).not.toContain("other");
-  });
-
-  it("recognizes valid categories only", () => {
-    expect(isClothingCategory("top")).toBe(true);
-    expect(isClothingCategory("hat")).toBe(false);
   });
 
   it("accepts UUID item ids only", () => {

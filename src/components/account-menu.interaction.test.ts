@@ -76,7 +76,7 @@ describe("AccountMenu", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("lists the account, profile, settings and log out", () => {
+  it("lists the account, destinations and log out", () => {
     renderMenu();
     openMenu();
 
@@ -85,19 +85,17 @@ describe("AccountMenu", () => {
       screen.getByRole("menuitem", { name: "Profile" }).getAttribute("href"),
     ).toBe("/profile");
     expect(
+      screen.getByRole("menuitem", { name: "Wardrobe" }).getAttribute("href"),
+    ).toBe("/wardrobe");
+    expect(
       screen.getByRole("menuitem", { name: "Settings" }).getAttribute("href"),
     ).toBe("/settings");
     expect(screen.getByRole("menuitem", { name: "Log out" })).toBeTruthy();
-  });
-
-  it("offers the saved places with a way to manage them", () => {
-    renderMenu();
-    openMenu();
-
     expect(
       screen.getAllByRole("menuitem").map((item) => item.textContent?.trim()),
     ).toEqual([
       "Profile",
+      "Wardrobe",
       "Settings",
       "Brooklyn, New York, US",
       "London, England, GB",
@@ -139,6 +137,7 @@ describe("AccountMenu", () => {
       screen.getAllByRole("menuitem").map((item) => item.textContent?.trim()),
     ).toEqual([
       "Profile",
+      "Wardrobe",
       "Settings",
       "Place 0",
       "Place 1",
@@ -171,6 +170,21 @@ describe("AccountMenu", () => {
     openMenu();
 
     expect(screen.getByRole("menu").getAttribute("aria-describedby")).toBeNull();
+  });
+
+  it("marks the wardrobe destination for nested wardrobe paths", () => {
+    mocks.pathname.mockReturnValue("/wardrobe/archive");
+    renderMenu();
+    openMenu();
+
+    expect(
+      screen
+        .getByRole("menuitem", { name: "Wardrobe" })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    expect(
+      screen.getByRole("menuitem", { name: "Profile" }).getAttribute("aria-current"),
+    ).toBeNull();
   });
 
   it("signs out and returns to the home page", async () => {
@@ -269,12 +283,16 @@ describe("AccountMenu", () => {
     fireEvent.keyDown(trigger(), { key: "ArrowDown" });
 
     const profile = screen.getByRole("menuitem", { name: "Profile" });
+    const wardrobe = screen.getByRole("menuitem", { name: "Wardrobe" });
     const settings = screen.getByRole("menuitem", { name: "Settings" });
     const logout = screen.getByRole("menuitem", { name: "Log out" });
 
     expect(document.activeElement).toBe(profile);
 
     fireEvent.keyDown(profile, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(wardrobe);
+
+    fireEvent.keyDown(wardrobe, { key: "ArrowDown" });
     expect(document.activeElement).toBe(settings);
 
     fireEvent.keyDown(settings, { key: "End" });
@@ -285,5 +303,8 @@ describe("AccountMenu", () => {
 
     fireEvent.keyDown(profile, { key: "ArrowUp" });
     expect(document.activeElement).toBe(logout);
+
+    fireEvent.keyDown(logout, { key: "Home" });
+    expect(document.activeElement).toBe(profile);
   });
 });

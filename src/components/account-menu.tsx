@@ -16,6 +16,7 @@ import {
   LogOut,
   MapPin,
   Settings,
+  Shirt,
   UserRound,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
@@ -263,6 +264,13 @@ export function AccountMenu({
               icon={<UserRound aria-hidden="true" className="size-4" />}
             />
             <MenuLink
+              href="/wardrobe"
+              label="Wardrobe"
+              current={pathname.startsWith("/wardrobe")}
+              onSelect={() => setOpen(false)}
+              icon={<Shirt aria-hidden="true" className="size-4" />}
+            />
+            <MenuLink
               href="/settings"
               label="Settings"
               current={pathname.startsWith("/settings")}
@@ -358,7 +366,11 @@ function MenuLink({
       role="menuitem"
       onClick={onSelect}
       aria-current={current ? "page" : undefined}
-      className="flex min-w-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink"
+      className={`flex min-w-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+        current
+          ? "bg-paper-deep text-ink"
+          : "text-ink-soft hover:bg-paper-deep hover:text-ink"
+      }`}
     >
       {icon}
       <span className="truncate">{label}</span>

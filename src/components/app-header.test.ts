@@ -34,7 +34,22 @@ beforeEach(() => {
 });
 
 describe("AppHeader", () => {
-  it("shows the account trigger and marks the current section as active", () => {
+  it("uses the wordmark as the forecast link", () => {
+    const html = renderHeader({
+      name: "Ada Lovelace",
+      email: "person@example.com",
+    });
+
+    expect(html).toContain('href="/forecast"');
+    expect(html).toContain('aria-label="Weather Referencer forecast"');
+    expect(html).toContain("Weather");
+    expect(html).toContain("Referencer");
+    expect(html).not.toContain('aria-label="Main navigation"');
+    expect(html).not.toContain(">Forecast<");
+    expect(html).not.toContain(">Wardrobe<");
+  });
+
+  it("shows the account trigger on the right", () => {
     const html = renderHeader({
       name: "Ada Lovelace",
       email: "person@example.com",
@@ -46,20 +61,6 @@ describe("AppHeader", () => {
     expect(html).toContain('aria-haspopup="menu"');
     expect(html).toContain('aria-expanded="false"');
     expect(html).not.toContain('aria-label="Sign out"');
-    expect(html.match(/aria-current="page"/g)).toHaveLength(1);
-
-    const activeLink = html.match(
-      /<a[^>]*aria-current="page"[^>]*>(.*?)<\/a>/,
-    );
-    expect(activeLink?.[1]).toContain("Forecast");
-  });
-
-  it("falls back to the email when no name is available", () => {
-    const html = renderHeader({ name: "   ", email: "person@example.com" });
-
-    expect(html).toContain(">P<");
-    expect(html).toContain("person@example.com");
-    expect(html).toContain('aria-label="Account menu for person@example.com"');
   });
 
   it("hands the saved places to the account menu", () => {
@@ -80,14 +81,11 @@ describe("AppHeader", () => {
     expect(html).not.toContain("Brooklyn, New York, US");
   });
 
-  it("marks wardrobe active for nested wardrobe paths", () => {
-    mocks.pathname.mockReturnValue("/wardrobe/archive");
+  it("falls back to the email when no name is available", () => {
+    const html = renderHeader({ name: "   ", email: "person@example.com" });
 
-    const html = renderHeader({ name: "Ada Lovelace", email: "a@example.com" });
-
-    const activeLink = html.match(
-      /<a[^>]*aria-current="page"[^>]*>(.*?)<\/a>/,
-    );
-    expect(activeLink?.[1]).toContain("Wardrobe");
+    expect(html).toContain(">P<");
+    expect(html).toContain("person@example.com");
+    expect(html).toContain('aria-label="Account menu for person@example.com"');
   });
 });

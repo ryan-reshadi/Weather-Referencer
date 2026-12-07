@@ -28,7 +28,7 @@ beforeEach(() => {
 });
 
 describe("AppHeader", () => {
-  it("shows initials and marks the current section as active", () => {
+  it("shows the account trigger and marks the current section as active", () => {
     const html = renderHeader({
       name: "Ada Lovelace",
       email: "person@example.com",
@@ -36,7 +36,10 @@ describe("AppHeader", () => {
 
     expect(html).toContain("AL");
     expect(html).toContain("Ada Lovelace");
-    expect(html).toContain('aria-label="Sign out"');
+    expect(html).toContain('aria-label="Account menu for Ada Lovelace"');
+    expect(html).toContain('aria-haspopup="menu"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain('aria-label="Sign out"');
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
 
     const activeLink = html.match(
@@ -50,6 +53,7 @@ describe("AppHeader", () => {
 
     expect(html).toContain(">P<");
     expect(html).toContain("person@example.com");
+    expect(html).toContain('aria-label="Account menu for person@example.com"');
   });
 
   it("marks wardrobe active for nested wardrobe paths", () => {

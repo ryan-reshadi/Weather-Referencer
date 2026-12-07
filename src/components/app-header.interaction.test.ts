@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement } from "react";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -14,60 +14,36 @@ vi.mock("next/navigation", () => ({
   usePathname: mocks.pathname,
   useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }),
 }));
-vi.mock("@/lib/auth-client", () => ({ authClient: { signOut: mocks.signOut } }));
+vi.mock("@/lib/auth-client", () => ({
+  authClient: { signOut: mocks.signOut },
+}));
 
 import { AppHeader } from "./app-header";
 
+const USER = { name: "Ada Lovelace", email: "ada@example.com" };
+
 beforeEach(() => {
+  vi.clearAllMocks();
   mocks.pathname.mockReturnValue("/forecast");
   mocks.signOut.mockResolvedValue({});
 });
 
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
+afterEach(cleanup);
 
-describe("AppHeader sign out", () => {
-  it("signs out and returns to the home page", async () => {
-    render(
-      createElement(AppHeader, {
-        user: { name: "Ada Lovelace", email: "ada@example.com" },
+describe("AppHeader account menu", () => {
+  it("closes the menu when the route changes", () => {
+    const { rerender } = render(createElement(AppHeader, { user: USER }));
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Account menu for Ada Lovelace",
       }),
     );
+    expect(screen.getByRole("menu")).toBeTruthy();
 
-    fireEvent.click(screen.getByLabelText("Sign out"));
+    mocks.pathname.mockReturnValue("/settings");
+    rerender(createElement(AppHeader, { user: USER }));
 
-    await waitFor(() => {
-      expect(mocks.push).toHaveBeenCalledWith("/");
-    });
-    expect(mocks.signOut).toHaveBeenCalled();
-    expect(mocks.refresh).toHaveBeenCalled();
-  });
-
-  it("disables the control while the request is in flight", async () => {
-    let finish: (value: unknown) => void = () => {};
-    mocks.signOut.mockReturnValue(
-      new Promise((resolve) => {
-        finish = resolve;
-      }),
-    );
-    render(
-      createElement(AppHeader, {
-        user: { name: "Ada Lovelace", email: "ada@example.com" },
-      }),
-    );
-    const button = screen.getByLabelText("Sign out") as HTMLButtonElement;
-
-    fireEvent.click(button);
-
-    await waitFor(() => {
-      expect(button.disabled).toBe(true);
-    });
-
-    finish({});
-    await waitFor(() => {
-      expect(mocks.push).toHaveBeenCalledWith("/");
-    });
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 });

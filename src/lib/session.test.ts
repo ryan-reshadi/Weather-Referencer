@@ -62,4 +62,17 @@ describe("requireSession", () => {
     await expect(requireSession()).rejects.toThrow("NEXT_REDIRECT");
     expect(mocks.redirect).toHaveBeenCalledWith("/");
   });
+
+  it("keeps the requested page when an expired session fails the gate", async () => {
+    mocks.getSession.mockResolvedValueOnce(null);
+    mocks.headers.mockResolvedValue(
+      new Headers({
+        cookie: "session=1",
+        "x-pathname": "/wardrobe?tab=all",
+      }),
+    );
+
+    await expect(requireSession()).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.redirect).toHaveBeenCalledWith("/?next=%2Fwardrobe%3Ftab%3Dall");
+  });
 });

@@ -41,6 +41,16 @@ describe("proxy", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 
+  it("forwards the requested path for an expired session to redirect back to", () => {
+    const response = proxy(
+      request("/wardrobe?tab=all", "better-auth.session_token=token"),
+    );
+
+    expect(response.headers.get("x-middleware-request-x-pathname")).toBe(
+      "/wardrobe?tab=all",
+    );
+  });
+
   it("keeps both authenticated pages in the matcher", () => {
     expect(config.matcher).toEqual(["/forecast/:path*", "/wardrobe/:path*"]);
   });

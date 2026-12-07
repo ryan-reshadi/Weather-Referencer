@@ -13,3 +13,7 @@ export function safeCallbackPath(value?: string | null) {
 
   return value.slice(0, 500);
 }
+
+export function signInPath(value?: string | null) {
+  return `/?next=${encodeURIComponent(safeCallbackPath(value))}`;
+}

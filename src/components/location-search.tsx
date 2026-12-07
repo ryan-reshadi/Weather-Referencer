@@ -3,10 +3,12 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, MapPin, Search, X } from "lucide-react";
+import { signInPath } from "@/lib/routing";
 import {
   locationLabel,
   locationSearchPath,
 } from "@/lib/weather/location-label";
+import { readLocationSearchResponse } from "@/lib/weather/location-search";
 import type { Location } from "@/lib/weather/types";
 
 export function LocationSearch({
@@ -45,13 +47,26 @@ export function LocationSearch({
         const response = await fetch(locationSearchPath(trimmed), {
           signal: controller.signal,
         });
+        const outcome = readLocationSearchResponse(
+          response.status,
+          await response.json().catch(() => null),
+        );
 
-        if (!response.ok) {
-          throw new Error("Location search failed.");
+        if (outcome.status === "expired") {
+          // A full reload drops the stale client state along with the session.
+          window.location.assign(
+            signInPath(`${window.location.pathname}${window.location.search}`),
+          );
+          return;
         }
 
-        const data = (await response.json()) as { results?: Location[] };
-        setResults(data.results ?? []);
+        if (outcome.status === "error") {
+          setError("Location search is unavailable right now.");
+          setOpen(true);
+          return;
+        }
+
+        setResults(outcome.results);
         setOpen(true);
         setActive(-1);
       } catch (caught) {

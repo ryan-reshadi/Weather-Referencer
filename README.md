@@ -43,7 +43,7 @@ Email and password sign-in works without any third-party account, so the app is 
 | `DATABASE_URL` | Pooled Neon connection used by the app. |
 | `DATABASE_URL_UNPOOLED` | Direct Neon connection used by Drizzle migrations. |
 | `BETTER_AUTH_SECRET` | Secret used to sign sessions. Generate with `openssl rand -base64 32`. |
-| `BETTER_AUTH_URL` | Public app origin: `http://localhost:3000` locally, the deployed origin in production. |
+| `BETTER_AUTH_URL` | Canonical app origin: `http://localhost:3000` locally, `https://weather-referencer.vercel.app` in production. Sign-in follows the host serving the page; this origin is used only when a request arrives without a host. |
 | `GOOGLE_CLIENT_ID` | Google OAuth web client ID. |
 | `GOOGLE_CLIENT_SECRET` | Google OAuth web client secret. |
 
@@ -54,12 +54,18 @@ Never commit `.env.local` or paste secrets into client code. On Vercel, set them
 Create a Google Cloud OAuth **Web application** client with these redirect URIs:
 
 - `http://localhost:3000/api/auth/callback/google`
+- `http://127.0.0.1:3000/api/auth/callback/google`
 - `https://weather-referencer.vercel.app/api/auth/callback/google`
+- `https://weather-referencer-git-main-ryan-reshadis-projects.vercel.app/api/auth/callback/google`
 
 Authorized JavaScript origins:
 
 - `http://localhost:3000`
+- `http://127.0.0.1:3000`
 - `https://weather-referencer.vercel.app`
+- `https://weather-referencer-git-main-ryan-reshadis-projects.vercel.app`
+
+Better Auth derives its base URL from the request host, so sign-in starts and finishes on whichever host serves the page. Google matches redirect URIs exactly, so every supported host needs its own callback registered above; per-deployment preview URLs change on every deployment and cannot be registered. Sessions are host-only cookies, so signing in on one host does not sign you in on another.
 
 ## Scripts
 

@@ -10,6 +10,32 @@ const googleClientId = process.env.GOOGLE_CLIENT_ID;
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
 const configuredOrigin = process.env.BETTER_AUTH_URL?.trim().replace(/\/+$/, "");
 
+/**
+ * Every host that serves the app. Sign-in has to start and finish on the same
+ * host, so Better Auth derives its base URL from each request instead of
+ * pinning one origin. Google matches redirect URIs exactly, so each host here
+ * also needs its `/api/auth/callback/google` registered on the OAuth client.
+ */
+const appHosts = [
+  "localhost:3000",
+  "127.0.0.1:3000",
+  "weather-referencer.vercel.app",
+  "weather-referencer-git-main-ryan-reshadis-projects.vercel.app",
+];
+
+/** Canonical origin, used when a request arrives without a host. */
+const fallbackOrigin = configuredOrigin || "http://localhost:3000";
+
+function hostOf(origin: string) {
+  try {
+    return new URL(origin).host;
+  } catch {
+    return undefined;
+  }
+}
+
+const fallbackHost = hostOf(fallbackOrigin);
+
 export const googleConfigured = Boolean(googleClientId && googleClientSecret);
 
 export const auth = betterAuth({
@@ -38,12 +64,16 @@ export const auth = betterAuth({
       maxAge: 5 * 60,
     },
   },
-  trustedOrigins: [
-    ...new Set([
-      configuredOrigin || "http://localhost:3000",
-      "http://localhost:3000",
-      "http://127.0.0.1:3000",
-    ]),
-  ],
+  baseURL: {
+    allowedHosts: [
+      ...new Set([...appHosts, ...(fallbackHost ? [fallbackHost] : [])]),
+    ],
+    protocol: "auto",
+    fallback: fallbackOrigin,
+  },
+  advanced: {
+    // Vercel terminates TLS and forwards the public host and scheme.
+    trustedProxyHeaders: true,
+  },
   plugins: [nextCookies()],
 });

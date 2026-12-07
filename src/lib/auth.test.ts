@@ -8,7 +8,12 @@ type AuthConfig = {
     autoSignIn?: boolean;
     minPasswordLength?: number;
   };
-  trustedOrigins?: string[];
+  baseURL?: {
+    allowedHosts?: string[];
+    protocol?: string;
+    fallback?: string;
+  };
+  advanced?: { trustedProxyHeaders?: boolean };
   session?: { cookieCache?: { enabled?: boolean; maxAge?: number } };
   plugins?: unknown[];
 };
@@ -96,10 +101,16 @@ describe("auth configuration", () => {
       await loadAuth();
       const config = mocks.betterAuth.mock.calls[0]?.[0];
 
-      expect(config?.trustedOrigins).toEqual([
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-      ]);
+      expect(config?.baseURL).toEqual({
+        allowedHosts: [
+          "localhost:3000",
+          "127.0.0.1:3000",
+          "weather-referencer.vercel.app",
+          "weather-referencer-git-main-ryan-reshadis-projects.vercel.app",
+        ],
+        protocol: "auto",
+        fallback: "http://localhost:3000",
+      });
     } finally {
       if (previous === undefined) {
         delete process.env.BETTER_AUTH_URL;
@@ -109,20 +120,40 @@ describe("auth configuration", () => {
     }
   });
 
-  it("normalizes and deduplicates the configured trusted origin", async () => {
+  it("normalizes the configured origin and allows it alongside the app hosts", async () => {
     vi.stubEnv("BETTER_AUTH_URL", "  https://weather.test/  ");
 
     await loadAuth();
     const config = mocks.betterAuth.mock.calls[0]?.[0];
 
-    expect(config?.trustedOrigins).toEqual([
-      "https://weather.test",
-      "http://localhost:3000",
-      "http://127.0.0.1:3000",
+    expect(config?.baseURL).toEqual({
+      allowedHosts: [
+        "localhost:3000",
+        "127.0.0.1:3000",
+        "weather-referencer.vercel.app",
+        "weather-referencer-git-main-ryan-reshadis-projects.vercel.app",
+        "weather.test",
+      ],
+      protocol: "auto",
+      fallback: "https://weather.test",
+    });
+  });
+
+  it("ignores an unparsable configured origin when listing hosts", async () => {
+    vi.stubEnv("BETTER_AUTH_URL", "not a url");
+
+    await loadAuth();
+    const config = mocks.betterAuth.mock.calls[0]?.[0];
+
+    expect(config?.baseURL?.allowedHosts).toEqual([
+      "localhost:3000",
+      "127.0.0.1:3000",
+      "weather-referencer.vercel.app",
+      "weather-referencer-git-main-ryan-reshadis-projects.vercel.app",
     ]);
   });
 
-  it("configures the shared database adapter, cookie cache, and origin list", async () => {
+  it("configures the shared database adapter, cookie cache, and per-request base URL", async () => {
     vi.stubEnv("GOOGLE_CLIENT_ID", "client-id");
     vi.stubEnv("GOOGLE_CLIENT_SECRET", "client-secret");
 
@@ -141,11 +172,18 @@ describe("auth configuration", () => {
         minPasswordLength: 8,
       },
       session: { cookieCache: { enabled: true, maxAge: 300 } },
-      trustedOrigins: [
-        "https://weather.test",
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-      ],
+      baseURL: {
+        allowedHosts: [
+          "localhost:3000",
+          "127.0.0.1:3000",
+          "weather-referencer.vercel.app",
+          "weather-referencer-git-main-ryan-reshadis-projects.vercel.app",
+          "weather.test",
+        ],
+        protocol: "auto",
+        fallback: "https://weather.test",
+      },
+      advanced: { trustedProxyHeaders: true },
       plugins: [{ plugin: "next-cookies" }],
     });
     expect(mocks.nextCookies).toHaveBeenCalledTimes(1);

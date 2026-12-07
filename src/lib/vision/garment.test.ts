@@ -1,0 +1,304 @@
+import { describe, expect, it, vi } from "vitest";
+import { CLOTHING_TYPES, DESCRIPTOR_PRESETS } from "@/lib/clothing";
+import { profileItem } from "@/lib/recommendation/attributes";
+import {
+  analyzeGarmentImage,
+  CLOTHING_PHOTO_TYPES,
+  GARMENT_INSTRUCTION,
+  GARMENT_RESPONSE_SCHEMA,
+  toGarmentDraft,
+  type GarmentFetcher,
+  type GarmentImage,
+} from "./garment";
+
+const photo: GarmentImage = { image: "aGVsbG8=", mimeType: "image/jpeg" };
+
+const solidReply = {
+  name: "Olive rain shell",
+  type: "rain-shell",
+  descriptors: ["waterproof", "windproof"],
+  description: "Packable shell with taped seams.",
+};
+
+/** A provider reply shaped like the real one, with no network involved. */
+function reply(text: string) {
+  return new Response(
+    JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }),
+    { status: 200 },
+  );
+}
+
+function draftReply(draft: object = solidReply) {
+  return reply(JSON.stringify(draft));
+}
+
+describe("toGarmentDraft", () => {
+  it("keeps a complete reply", () => {
+    expect(toGarmentDraft(solidReply)).toEqual(solidReply);
+  });
+
+  it("rejects a type outside the app's vocabulary", () => {
+    expect(toGarmentDraft({ ...solidReply, type: "spacesuit" })).toBeNull();
+  });
+
+  it("rejects other, because a photo should name a real garment", () => {
+    expect(toGarmentDraft({ ...solidReply, type: "other" })).toBeNull();
+  });
+
+  it("reads a type case-insensitively", () => {
+    expect(toGarmentDraft({ ...solidReply, type: " Rain-Shell " })?.type).toBe(
+      "rain-shell",
+    );
+  });
+
+  it("treats an empty name as no garment", () => {
+    expect(toGarmentDraft({ ...solidReply, name: "   " })).toBeNull();
+    expect(toGarmentDraft({ ...solidReply, name: "x" })).toBeNull();
+    expect(toGarmentDraft({ ...solidReply, name: undefined })).toBeNull();
+  });
+
+  it("rejects a reply that is not an object", () => {
+    expect(toGarmentDraft(null)).toBeNull();
+    expect(toGarmentDraft("rain shell")).toBeNull();
+    expect(toGarmentDraft(42)).toBeNull();
+  });
+
+  it("drops descriptors the engine does not understand", () => {
+    const draft = toGarmentDraft({
+      ...solidReply,
+      descriptors: ["Waterproof", "chartreuse", "neoprene", "WIND PROOF"],
+    });
+
+    expect(draft?.descriptors).toEqual(["waterproof"]);
+  });
+
+  it("lowercases, dedupes, and drops non-text descriptors", () => {
+    const draft = toGarmentDraft({
+      ...solidReply,
+      descriptors: ["Wool", "wool", " thick ", 7, null],
+    });
+
+    expect(draft?.descriptors).toEqual(["wool", "thick"]);
+  });
+
+  it("ignores a descriptors field that is not a list", () => {
+    expect(
+      toGarmentDraft({ ...solidReply, descriptors: "waterproof" })?.descriptors,
+    ).toEqual([]);
+  });
+
+  it("stops at eight descriptors", () => {
+    const draft = toGarmentDraft({
+      ...solidReply,
+      descriptors: DESCRIPTOR_PRESETS,
+    });
+
+    expect(draft?.descriptors).toHaveLength(8);
+  });
+
+  it("collapses whitespace and caps the long text fields", () => {
+    const draft = toGarmentDraft({
+      ...solidReply,
+      name: `  ${"a".repeat(120)}  `,
+      description: `line one\n\nline   two ${"b".repeat(600)}`,
+    });
+
+    expect(draft?.name).toHaveLength(80);
+    expect(draft?.description.startsWith("line one line two ")).toBe(true);
+    expect(draft?.description).toHaveLength(500);
+  });
+
+  it("treats a missing description as empty", () => {
+    expect(toGarmentDraft({ ...solidReply, description: undefined })?.description).toBe(
+      "",
+    );
+  });
+
+  it("produces a draft the recommendation engine can profile", () => {
+    const draft = toGarmentDraft({
+      name: "Chunky knit",
+      type: "sweater",
+      descriptors: ["wool", "thick"],
+      description: "Midweight knit.",
+    });
+    if (!draft) throw new Error("expected a draft");
+
+    const profile = profileItem({
+      id: "item-1",
+      name: draft.name,
+      type: draft.type,
+      category: "top",
+      descriptors: draft.descriptors,
+      description: draft.description,
+    });
+
+    // Sweater base warmth plus the wool and thick cues.
+    expect(profile.warmth).toBeGreaterThan(4);
+    expect(profile.cues).toContain("wool or fleece");
+  });
+});
+
+describe("the prompt and response schema", () => {
+  it("lists every garment type the catalog has, minus other", () => {
+    expect(GARMENT_RESPONSE_SCHEMA.properties.type.enum).toEqual([
+      ...CLOTHING_PHOTO_TYPES,
+    ]);
+    expect(CLOTHING_PHOTO_TYPES).toHaveLength(CLOTHING_TYPES.length - 1);
+    expect(CLOTHING_PHOTO_TYPES).not.toContain("other");
+  });
+
+  it("limits descriptors to the preset chips", () => {
+    expect(GARMENT_RESPONSE_SCHEMA.properties.descriptors.items.enum).toEqual([
+      ...DESCRIPTOR_PRESETS,
+    ]);
+    expect(GARMENT_RESPONSE_SCHEMA.required).toEqual([
+      "name",
+      "type",
+      "descriptors",
+      "description",
+    ]);
+  });
+
+  it("tells the model not to guess fabric or weatherproofing", () => {
+    expect(GARMENT_INSTRUCTION).toContain("check the label");
+    expect(GARMENT_INSTRUCTION).toContain("never guess");
+    expect(GARMENT_INSTRUCTION).toContain("empty name");
+    expect(GARMENT_INSTRUCTION).toContain("waterproof");
+  });
+});
+
+describe("analyzeGarmentImage", () => {
+  it("reports a missing key without calling anyone", async () => {
+    const fetcher = vi.fn<GarmentFetcher>();
+
+    const result = await analyzeGarmentImage(photo, {
+      apiKey: undefined,
+      fetcher,
+    });
+
+    expect(result).toEqual({ ok: false, failure: "not-configured" });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("sends the photo with the schema pinned to the app's vocabulary", async () => {
+    const fetcher = vi.fn<GarmentFetcher>(async () => draftReply());
+
+    const result = await analyzeGarmentImage(photo, {
+      apiKey: "test-key",
+      fetcher,
+    });
+
+    expect(result).toEqual({ ok: true, draft: solidReply });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+
+    const [url, init] = fetcher.mock.calls[0];
+    expect(url).toBe(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+    );
+    expect(init.method).toBe("POST");
+    expect((init.headers as Record<string, string>)["x-goog-api-key"]).toBe(
+      "test-key",
+    );
+
+    const body = JSON.parse(String(init.body));
+    expect(body.systemInstruction.parts[0].text).toBe(GARMENT_INSTRUCTION);
+    expect(body.contents[0].parts[0].inlineData).toEqual({
+      mimeType: "image/jpeg",
+      data: photo.image,
+    });
+    expect(body.generationConfig).toMatchObject({
+      temperature: 0,
+      responseMimeType: "application/json",
+      responseSchema: GARMENT_RESPONSE_SCHEMA,
+    });
+  });
+
+  it("honours a configured model", async () => {
+    const fetcher = vi.fn<GarmentFetcher>(async () => draftReply());
+
+    await analyzeGarmentImage(photo, {
+      apiKey: "test-key",
+      model: "gemini-3.8-flash",
+      fetcher,
+    });
+
+    expect(fetcher.mock.calls[0][0]).toContain("models/gemini-3.8-flash:");
+  });
+
+  it("maps a 429 to the rate-limit failure", async () => {
+    const fetcher = vi.fn<GarmentFetcher>(
+      async () => new Response("quota", { status: 429 }),
+    );
+
+    await expect(
+      analyzeGarmentImage(photo, { apiKey: "test-key", fetcher }),
+    ).resolves.toEqual({ ok: false, failure: "rate-limited" });
+  });
+
+  it("maps any other provider status to a provider failure", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const fetcher = vi.fn<GarmentFetcher>(
+      async () => new Response("upstream exploded", { status: 500 }),
+    );
+
+    try {
+      await expect(
+        analyzeGarmentImage(photo, { apiKey: "test-key", fetcher }),
+      ).resolves.toEqual({ ok: false, failure: "provider-error" });
+
+      // The status only: an upstream body could carry the key or the prompt.
+      expect(consoleError).toHaveBeenCalledWith(
+        "Garment photo reader answered",
+        500,
+      );
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
+  it("reports a transport failure instead of throwing", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    const fetcher = vi.fn<GarmentFetcher>(async () => {
+      throw new Error("network down");
+    });
+
+    try {
+      await expect(
+        analyzeGarmentImage(photo, { apiKey: "test-key", fetcher }),
+      ).resolves.toEqual({ ok: false, failure: "provider-error" });
+      expect(consoleError).toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
+  it("reports unreadable when the reply is not JSON", async () => {
+    const fetcher = vi.fn<GarmentFetcher>(async () => reply("not json"));
+
+    await expect(
+      analyzeGarmentImage(photo, { apiKey: "test-key", fetcher }),
+    ).resolves.toEqual({ ok: false, failure: "unreadable" });
+  });
+
+  it("reports unreadable when the reply holds no garment", async () => {
+    const fetcher = vi.fn<GarmentFetcher>(async () => draftReply({ ...solidReply, name: "" }));
+
+    await expect(
+      analyzeGarmentImage(photo, { apiKey: "test-key", fetcher }),
+    ).resolves.toEqual({ ok: false, failure: "unreadable" });
+  });
+
+  it("reports unreadable when the reply has no candidate text", async () => {
+    const fetcher = vi.fn<GarmentFetcher>(
+      async () => new Response(JSON.stringify({ candidates: [] }), { status: 200 }),
+    );
+
+    await expect(
+      analyzeGarmentImage(photo, { apiKey: "test-key", fetcher }),
+    ).resolves.toEqual({ ok: false, failure: "unreadable" });
+  });
+});

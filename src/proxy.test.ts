@@ -21,6 +21,13 @@ describe("proxy", () => {
     expect(location.searchParams.get("next")).toBe("/wardrobe");
   });
 
+  it("redirects unauthenticated profile visits to sign in", () => {
+    const response = proxy(request("/profile"));
+
+    const location = new URL(response.headers.get("location")!);
+    expect(location.searchParams.get("next")).toBe("/profile");
+  });
+
   it("preserves the full forecast query when redirecting to sign in", () => {
     const response = proxy(
       request("/forecast?lat=40.6501&lon=-73.94958&label=Brooklyn%2C+NY"),
@@ -52,7 +59,12 @@ describe("proxy", () => {
     );
   });
 
-  it("keeps both authenticated pages in the matcher", () => {
-    expect(config.matcher).toEqual(["/forecast/:path*", "/wardrobe/:path*"]);
+  it("keeps every authenticated page in the matcher", () => {
+    expect(config.matcher).toEqual([
+      "/forecast/:path*",
+      "/wardrobe/:path*",
+      "/profile/:path*",
+      "/settings/:path*",
+    ]);
   });
 });

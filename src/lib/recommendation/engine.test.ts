@@ -9,7 +9,7 @@ import {
   recommendOutfits,
   sharedWarnings,
 } from "./engine";
-import type { Outfit } from "./types";
+import { FEELS_TEMPERATURE_TOKEN, type Outfit } from "./types";
 
 function item(
   id: string,
@@ -531,8 +531,9 @@ describe("recommendOutfits weather branches", () => {
     const result = recommendOutfits([settled], [sweater, jeans, sneakers]);
 
     expect(result.days[0].outfits[0].reasons).toEqual([
-      "Layers matched to a feels-like 13°C day.",
+      `Layers matched to a feels-like ${FEELS_TEMPERATURE_TOKEN} day.`,
     ]);
+    expect(result.days[0].outfits[0].feelsC).toBe(13);
   });
 
   it("adds an outer layer on a calm cold day", () => {
@@ -737,6 +738,7 @@ describe("sharedWarnings", () => {
     missing: [],
     warmth: 0,
     score: 0,
+    feelsC: 0,
   });
 
   it("keeps a warning every outfit carries", () => {

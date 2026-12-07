@@ -25,9 +25,10 @@ import {
 } from "@/lib/forecast/format";
 import { activeDayIndex } from "@/lib/forecast/selection";
 import { TEMPERATURE_UNITS } from "@/lib/preferences";
-import type {
-  Outfit,
-  RecommendationResult,
+import {
+  FEELS_TEMPERATURE_TOKEN,
+  type Outfit,
+  type RecommendationResult,
 } from "@/lib/recommendation/types";
 import type { Forecast, WeatherIconKey } from "@/lib/weather/types";
 
@@ -290,7 +291,7 @@ export function ForecastWorkspace({
         {selected.outfits.length > 0 ? (
           <div className="mt-5 grid gap-4 lg:grid-cols-3">
             {selected.outfits.map((outfit) => (
-              <OutfitCard key={outfit.id} outfit={outfit} />
+              <OutfitCard key={outfit.id} outfit={outfit} unit={unit} />
             ))}
           </div>
         ) : (
@@ -340,7 +341,24 @@ function Stat({
   );
 }
 
-function OutfitCard({ outfit }: { outfit: Outfit }) {
+/**
+ * Reasons carry a placeholder where the day's feels-like temperature goes, so
+ * they can follow the same °C / °F switch as the rest of the view.
+ */
+function reasonText(reason: string, outfit: Outfit, unit: TemperatureUnit) {
+  return reason.replace(
+    FEELS_TEMPERATURE_TOKEN,
+    `${temperature(outfit.feelsC, unit)}°`,
+  );
+}
+
+function OutfitCard({
+  outfit,
+  unit,
+}: {
+  outfit: Outfit;
+  unit: TemperatureUnit;
+}) {
   const best = outfit.label === "Best match";
 
   return (
@@ -399,7 +417,7 @@ function OutfitCard({ outfit }: { outfit: Outfit }) {
                   aria-hidden="true"
                   className="mt-0.5 size-3.5 shrink-0 text-rain"
                 />
-                {reason}
+                {reasonText(reason, outfit, unit)}
               </li>
             ))}
           </ul>

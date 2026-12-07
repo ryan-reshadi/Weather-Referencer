@@ -63,11 +63,12 @@ const bestOutfit: Outfit = {
       cues: ["warm", "layerable"],
     },
   ],
-  reasons: ["Cuts the wind."],
+  reasons: ["Cuts the wind.", "Layers matched to a feels-like {feels} day."],
   warnings: [],
   missing: ["bottom"],
   warmth: 5,
   score: 90,
+  feelsC: 8,
 };
 
 const lighterOutfit: Outfit = {
@@ -94,6 +95,7 @@ const lighterOutfit: Outfit = {
   missing: [],
   warmth: 2,
   score: 60,
+  feelsC: 8,
 };
 
 const recommendations: RecommendationResult = {
@@ -219,6 +221,20 @@ describe("ForecastWorkspace outfits", () => {
     expect(screen.getByText("Why this works")).toBeTruthy();
     expect(screen.getByText("Cuts the wind.")).toBeTruthy();
     expect(screen.getByText("Missing from this outfit: bottom.")).toBeTruthy();
+  });
+
+  it("prints the reason temperature in the selected unit", () => {
+    renderWorkspace();
+
+    expect(
+      screen.getByText("Layers matched to a feels-like 8° day."),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByText("°F"));
+
+    expect(
+      screen.getByText("Layers matched to a feels-like 46° day."),
+    ).toBeTruthy();
   });
 
   it("shows the warnings for the selected day", () => {

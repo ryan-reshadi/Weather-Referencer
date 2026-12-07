@@ -1,6 +1,7 @@
 import type { ClothingItem } from "@/lib/clothing";
 import type { DailyForecast } from "@/lib/weather/types";
 import { profileWardrobe } from "./attributes";
+import { FEELS_TEMPERATURE_TOKEN } from "./types";
 import type {
   DayRecommendation,
   ItemProfile,
@@ -329,11 +330,11 @@ function buildReasons(candidate: OutfitCandidate, context: DayContext) {
     reasons.push("Warm, water-resistant choices for snow.");
   } else if (context.cold) {
     reasons.push(
-      `Warm layers for a feels-like ${Math.round(context.feels)}°C day.`,
+      `Warm layers for a feels-like ${FEELS_TEMPERATURE_TOKEN} day.`,
     );
   } else if (context.hot) {
     reasons.push(
-      `Light layers for a feels-like ${Math.round(context.feels)}°C day.`,
+      `Light layers for a feels-like ${FEELS_TEMPERATURE_TOKEN} day.`,
     );
   }
 
@@ -343,7 +344,7 @@ function buildReasons(candidate: OutfitCandidate, context: DayContext) {
 
   if (reasons.length === 0) {
     reasons.push(
-      `Layers matched to a feels-like ${Math.round(context.feels)}°C day.`,
+      `Layers matched to a feels-like ${FEELS_TEMPERATURE_TOKEN} day.`,
     );
   }
 
@@ -379,6 +380,7 @@ function toOutfit(
     missing: missingParts(candidate),
     warmth: candidate.warmth,
     score: round(candidate.score),
+    feelsC: context.feels,
   };
 }
 

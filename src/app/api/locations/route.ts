@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionFromRequest } from "@/lib/session";
-import { searchLocations, WeatherError } from "@/lib/weather/open-meteo";
+import { WeatherError } from "@/lib/weather/errors";
+import { searchLocations } from "@/lib/weather/open-meteo";
 
 const querySchema = z.string().trim().min(2).max(80);
 

@@ -7,3 +7,9 @@ export class WeatherError extends Error {
     this.name = "WeatherError";
   }
 }
+
+export function weatherErrorMessage(error: unknown) {
+  return error instanceof WeatherError
+    ? error.message
+    : "The forecast could not be loaded right now.";
+}

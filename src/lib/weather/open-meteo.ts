@@ -5,8 +5,6 @@ import { WeatherError } from "./errors";
 import { parseForecast, parseGeocoding } from "./parse";
 import type { Forecast, Location } from "./types";
 
-export { WeatherError };
-
 const GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search";
 const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
 const REQUEST_TIMEOUT_MS = 8_000;

@@ -7,7 +7,8 @@ import { getWardrobe } from "@/lib/data/wardrobe";
 import { recommendOutfits } from "@/lib/recommendation/engine";
 import { requireSession } from "@/lib/session";
 import { parseCoordinates } from "@/lib/weather/coordinates";
-import { getForecast, WeatherError } from "@/lib/weather/open-meteo";
+import { weatherErrorMessage } from "@/lib/weather/errors";
+import { getForecast } from "@/lib/weather/open-meteo";
 import type { Forecast } from "@/lib/weather/types";
 
 export const metadata: Metadata = {
@@ -49,10 +50,7 @@ export default async function ForecastPage({
   try {
     forecast = await getForecast(coordinates.latitude, coordinates.longitude);
   } catch (error) {
-    const message =
-      error instanceof WeatherError
-        ? error.message
-        : "The forecast could not be loaded right now.";
+    const message = weatherErrorMessage(error);
 
     return (
       <div className="fade-up">

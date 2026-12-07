@@ -20,6 +20,17 @@ export type ClothingActionState = {
   itemId?: string;
 };
 
+const ITEM_NOT_FOUND = "That wardrobe item could not be found.";
+
+function notFound(): ClothingActionState {
+  return { ok: false, message: ITEM_NOT_FOUND };
+}
+
+function revalidateWardrobe() {
+  revalidatePath("/wardrobe");
+  revalidatePath("/forecast");
+}
+
 function readForm(formData: FormData) {
   return {
     name: String(formData.get("name") ?? ""),
@@ -89,8 +100,7 @@ export async function createClothingItem(
     })
     .returning({ id: clothingItems.id });
 
-  revalidatePath("/wardrobe");
-  revalidatePath("/forecast");
+  revalidateWardrobe();
 
   return {
     ok: true,
@@ -106,9 +116,7 @@ export async function updateClothingItem(
   const session = await requireSession();
   const id = String(formData.get("id") ?? "");
 
-  if (!isClothingItemId(id)) {
-    return { ok: false, message: "That wardrobe item could not be found." };
-  }
+  if (!isClothingItemId(id)) return notFound();
 
   const parsed = parseForm(formData);
 
@@ -127,12 +135,9 @@ export async function updateClothingItem(
     )
     .returning({ id: clothingItems.id });
 
-  if (!updated) {
-    return { ok: false, message: "That wardrobe item could not be found." };
-  }
+  if (!updated) return notFound();
 
-  revalidatePath("/wardrobe");
-  revalidatePath("/forecast");
+  revalidateWardrobe();
 
   return { ok: true, message: "Wardrobe item updated.", itemId: updated.id };
 }
@@ -140,9 +145,7 @@ export async function updateClothingItem(
 export async function deleteClothingItem(id: string): Promise<ClothingActionState> {
   const session = await requireSession();
 
-  if (!isClothingItemId(id)) {
-    return { ok: false, message: "That wardrobe item could not be found." };
-  }
+  if (!isClothingItemId(id)) return notFound();
 
   const [deleted] = await db
     .delete(clothingItems)
@@ -151,12 +154,9 @@ export async function deleteClothingItem(id: string): Promise<ClothingActionStat
     )
     .returning({ id: clothingItems.id });
 
-  if (!deleted) {
-    return { ok: false, message: "That wardrobe item could not be found." };
-  }
+  if (!deleted) return notFound();
 
-  revalidatePath("/wardrobe");
-  revalidatePath("/forecast");
+  revalidateWardrobe();
 
   return { ok: true, message: "Wardrobe item removed." };
 }

@@ -1,0 +1,268 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => {
+  const insertReturning = vi.fn();
+  const insertValues = vi.fn(() => ({ returning: insertReturning }));
+  const updateReturning = vi.fn();
+  const updateWhere = vi.fn(() => ({ returning: updateReturning }));
+  const updateSet = vi.fn(() => ({ where: updateWhere }));
+  const deleteReturning = vi.fn();
+  const deleteWhere = vi.fn(() => ({ returning: deleteReturning }));
+
+  return {
+    requireSession: vi.fn(),
+    revalidatePath: vi.fn(),
+    insertValues,
+    insertReturning,
+    updateSet,
+    updateWhere,
+    updateReturning,
+    deleteWhere,
+    deleteReturning,
+    db: {
+      insert: vi.fn(() => ({ values: insertValues })),
+      update: vi.fn(() => ({ set: updateSet })),
+      delete: vi.fn(() => ({ where: deleteWhere })),
+    },
+  };
+});
+
+vi.mock("@/lib/session", () => ({ requireSession: mocks.requireSession }));
+vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
+vi.mock("@/lib/db", () => ({ db: mocks.db }));
+
+import {
+  createClothingItem,
+  deleteClothingItem,
+  updateClothingItem,
+  type ClothingActionState,
+} from "./clothing";
+
+const USER_ID = "user-1";
+const ITEM_ID = "c5f4b8d0-9b8a-4b5e-8f0c-3a6b9c2d1e4f";
+const INITIAL_STATE: ClothingActionState = { ok: false };
+
+function formData(values: Record<string, string | string[]>) {
+  const form = new FormData();
+
+  for (const [key, value] of Object.entries(values)) {
+    if (Array.isArray(value)) {
+      value.forEach((entry) => form.append(key, entry));
+    } else {
+      form.append(key, value);
+    }
+  }
+
+  return form;
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.requireSession.mockResolvedValue({ user: { id: USER_ID } });
+  mocks.insertReturning.mockResolvedValue([{ id: ITEM_ID }]);
+  mocks.updateReturning.mockResolvedValue([{ id: ITEM_ID }]);
+  mocks.deleteReturning.mockResolvedValue([{ id: ITEM_ID }]);
+});
+
+describe("createClothingItem", () => {
+  it("normalizes a valid item and scopes it to the signed-in user", async () => {
+    const state = await createClothingItem(
+      INITIAL_STATE,
+      formData({
+        name: "  Test rain shell  ",
+        type: "rain-shell",
+        descriptors: ["Waterproof", "waterproof", "windproof"],
+        description: "  Packable shell.  ",
+      }),
+    );
+
+    expect(state).toEqual({
+      ok: true,
+      message: "Added to your wardrobe.",
+      itemId: ITEM_ID,
+    });
+    expect(mocks.insertValues).toHaveBeenCalledWith({
+      userId: USER_ID,
+      name: "Test rain shell",
+      type: "rain-shell",
+      category: "outerwear",
+      descriptors: ["waterproof", "windproof"],
+      description: "Packable shell.",
+    });
+    expect(mocks.revalidatePath.mock.calls).toEqual([
+      ["/wardrobe"],
+      ["/forecast"],
+    ]);
+  });
+
+  it("returns field errors for malformed input without writing", async () => {
+    const state = await createClothingItem(
+      INITIAL_STATE,
+      formData({ name: "A", type: "spacesuit" }),
+    );
+
+    expect(state.ok).toBe(false);
+    expect(state.fieldErrors).toMatchObject({
+      name: expect.any(String),
+      type: expect.any(String),
+    });
+    expect(mocks.db.insert).not.toHaveBeenCalled();
+  });
+
+  it("requires a category when the type is other", async () => {
+    const state = await createClothingItem(
+      INITIAL_STATE,
+      formData({ name: "Mystery layer", type: "other" }),
+    );
+
+    expect(state).toMatchObject({
+      ok: false,
+      fieldErrors: { category: "Choose a category for this item." },
+    });
+    expect(mocks.db.insert).not.toHaveBeenCalled();
+  });
+
+  it("does not write when the session check redirects", async () => {
+    mocks.requireSession.mockRejectedValueOnce(new Error("NEXT_REDIRECT"));
+
+    await expect(
+      createClothingItem(
+        INITIAL_STATE,
+        formData({ name: "Test shell", type: "rain-shell" }),
+      ),
+    ).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.db.insert).not.toHaveBeenCalled();
+  });
+});
+
+describe("updateClothingItem", () => {
+  it("updates a valid owned item", async () => {
+    const state = await updateClothingItem(
+      INITIAL_STATE,
+      formData({
+        id: ITEM_ID,
+        name: "Updated jeans",
+        type: "jeans",
+        description: "Dark denim.",
+      }),
+    );
+
+    expect(state).toEqual({
+      ok: true,
+      message: "Wardrobe item updated.",
+      itemId: ITEM_ID,
+    });
+    expect(mocks.updateSet).toHaveBeenCalledWith({
+      name: "Updated jeans",
+      type: "jeans",
+      category: "bottom",
+      descriptors: [],
+      description: "Dark denim.",
+      updatedAt: expect.any(Date),
+    });
+    expect(mocks.updateWhere).toHaveBeenCalledTimes(1);
+    expect(mocks.revalidatePath.mock.calls).toEqual([
+      ["/wardrobe"],
+      ["/forecast"],
+    ]);
+  });
+
+  it("rejects a malformed id before querying", async () => {
+    const state = await updateClothingItem(
+      INITIAL_STATE,
+      formData({ id: "not-a-uuid", name: "Jeans", type: "jeans" }),
+    );
+
+    expect(state).toEqual({
+      ok: false,
+      message: "That wardrobe item could not be found.",
+    });
+    expect(mocks.db.update).not.toHaveBeenCalled();
+  });
+
+  it("treats a missing or foreign item as not found", async () => {
+    mocks.updateReturning.mockResolvedValueOnce([]);
+
+    const state = await updateClothingItem(
+      INITIAL_STATE,
+      formData({ id: ITEM_ID, name: "Jeans", type: "jeans" }),
+    );
+
+    expect(state).toEqual({
+      ok: false,
+      message: "That wardrobe item could not be found.",
+    });
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("does not query with malformed item fields", async () => {
+    const state = await updateClothingItem(
+      INITIAL_STATE,
+      formData({ id: ITEM_ID, name: "A", type: "spacesuit" }),
+    );
+
+    expect(state.ok).toBe(false);
+    expect(state.fieldErrors).toMatchObject({
+      name: expect.any(String),
+      type: expect.any(String),
+    });
+    expect(mocks.db.update).not.toHaveBeenCalled();
+  });
+
+  it("does not write when the session check redirects", async () => {
+    mocks.requireSession.mockRejectedValueOnce(new Error("NEXT_REDIRECT"));
+
+    await expect(
+      updateClothingItem(
+        INITIAL_STATE,
+        formData({ id: ITEM_ID, name: "Jeans", type: "jeans" }),
+      ),
+    ).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.db.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("deleteClothingItem", () => {
+  it("removes a valid owned item", async () => {
+    const state = await deleteClothingItem(ITEM_ID);
+
+    expect(state).toEqual({
+      ok: true,
+      message: "Wardrobe item removed.",
+    });
+    expect(mocks.deleteWhere).toHaveBeenCalledTimes(1);
+    expect(mocks.revalidatePath.mock.calls).toEqual([
+      ["/wardrobe"],
+      ["/forecast"],
+    ]);
+  });
+
+  it("rejects a malformed id before querying", async () => {
+    const state = await deleteClothingItem("not-a-uuid");
+
+    expect(state).toEqual({
+      ok: false,
+      message: "That wardrobe item could not be found.",
+    });
+    expect(mocks.db.delete).not.toHaveBeenCalled();
+  });
+
+  it("treats a missing or foreign item as not found", async () => {
+    mocks.deleteReturning.mockResolvedValueOnce([]);
+
+    const state = await deleteClothingItem(ITEM_ID);
+
+    expect(state).toEqual({
+      ok: false,
+      message: "That wardrobe item could not be found.",
+    });
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("does not write when the session check redirects", async () => {
+    mocks.requireSession.mockRejectedValueOnce(new Error("NEXT_REDIRECT"));
+
+    await expect(deleteClothingItem(ITEM_ID)).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.db.delete).not.toHaveBeenCalled();
+  });
+});

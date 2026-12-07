@@ -9,12 +9,16 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.{ts,tsx}"],
     coverage: {
       provider: "v8",
       reporter: ["text", "json-summary", "html"],
       reportsDirectory: "./coverage",
-      include: ["src/app/**/*.{ts,tsx}", "src/lib/**/*.{ts,tsx}"],
+      include: [
+        "src/app/**/*.{ts,tsx}",
+        "src/lib/**/*.{ts,tsx}",
+        "src/components/**/*.{ts,tsx}",
+      ],
       exclude: ["src/**/*.test.ts", "src/**/*.test.tsx", "src/**/types.ts"],
     },
   },

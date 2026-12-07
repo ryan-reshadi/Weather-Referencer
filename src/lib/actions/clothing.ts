@@ -39,15 +39,22 @@ function revalidateWardrobe() {
   revalidatePath("/forecast");
 }
 
+/** A file or other non-text part is not a usable field, so it reads as blank. */
+function readText(formData: FormData, key: string) {
+  const value = formData.get(key);
+
+  return typeof value === "string" ? value : "";
+}
+
 function readForm(formData: FormData) {
   return {
-    name: String(formData.get("name") ?? ""),
-    type: String(formData.get("type") ?? ""),
-    category: String(formData.get("category") ?? "") || undefined,
+    name: readText(formData, "name"),
+    type: readText(formData, "type"),
+    category: readText(formData, "category") || undefined,
     descriptors: formData
       .getAll("descriptors")
-      .map((value) => String(value)),
-    description: String(formData.get("description") ?? ""),
+      .map((value) => (typeof value === "string" ? value : "")),
+    description: readText(formData, "description"),
   };
 }
 

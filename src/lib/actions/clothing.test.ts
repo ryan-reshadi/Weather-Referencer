@@ -115,6 +115,32 @@ describe("createClothingItem", () => {
     expect(mocks.db.insert).not.toHaveBeenCalled();
   });
 
+  it("treats a non-text name as missing instead of storing it", async () => {
+    const form = formData({ name: "Test shell", type: "rain-shell" });
+    form.set("name", new Blob(["not a name"]));
+
+    const state = await createClothingItem(INITIAL_STATE, form);
+
+    expect(state).toMatchObject({
+      ok: false,
+      fieldErrors: { name: expect.any(String) },
+    });
+    expect(mocks.db.insert).not.toHaveBeenCalled();
+  });
+
+  it("treats a non-text descriptor as empty instead of storing it", async () => {
+    const form = formData({ name: "Test shell", type: "rain-shell" });
+    form.append("descriptors", new Blob(["waterproof"]));
+
+    const state = await createClothingItem(INITIAL_STATE, form);
+
+    expect(state).toMatchObject({
+      ok: false,
+      fieldErrors: { descriptors: expect.any(String) },
+    });
+    expect(mocks.db.insert).not.toHaveBeenCalled();
+  });
+
   it("requires a category when the type is other", async () => {
     const state = await createClothingItem(
       INITIAL_STATE,
@@ -278,6 +304,16 @@ describe("deleteClothingItem", () => {
     expect(mocks.db.delete).not.toHaveBeenCalled();
   });
 
+  it("treats a non-string id as not found before querying", async () => {
+    const state = await deleteClothingItem(42 as unknown as string);
+
+    expect(state).toEqual({
+      ok: false,
+      message: "That wardrobe item could not be found.",
+    });
+    expect(mocks.db.delete).not.toHaveBeenCalled();
+  });
+
   it("treats a missing or foreign item as not found", async () => {
     mocks.deleteReturning.mockResolvedValueOnce([]);
 
@@ -399,6 +435,19 @@ describe("form input edges", () => {
     expect(state.fieldErrors).toMatchObject({
       name: expect.any(String),
       descriptors: expect.any(String),
+    });
+    expect(mocks.db.insert).not.toHaveBeenCalled();
+  });
+
+  it("rejects an oversized name before writing", async () => {
+    const state = await createClothingItem(
+      INITIAL_STATE,
+      formData({ name: "x".repeat(81), type: "jeans" }),
+    );
+
+    expect(state).toMatchObject({
+      ok: false,
+      fieldErrors: { name: expect.any(String) },
     });
     expect(mocks.db.insert).not.toHaveBeenCalled();
   });

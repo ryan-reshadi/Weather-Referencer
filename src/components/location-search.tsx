@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, MapPin, Search, X } from "lucide-react";
 import { signInPath } from "@/lib/routing";
 import {
+  forecastPath,
   locationLabel,
   locationSearchPath,
 } from "@/lib/weather/location-label";
@@ -122,13 +123,13 @@ export function LocationSearch({
     setActive(-1);
     setLoading(false);
 
-    const params = new URLSearchParams({
-      lat: String(location.latitude),
-      lon: String(location.longitude),
-      label,
-    });
-
-    router.push(`/forecast?${params.toString()}`);
+    router.push(
+      forecastPath({
+        latitude: location.latitude,
+        longitude: location.longitude,
+        label,
+      }),
+    );
   }
 
   function handleSubmit(event: React.FormEvent) {

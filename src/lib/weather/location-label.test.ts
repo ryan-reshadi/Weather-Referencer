@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { locationLabel, locationSearchPath } from "./location-label";
+import {
+  forecastPath,
+  locationLabel,
+  locationSearchPath,
+} from "./location-label";
 
 describe("locationLabel", () => {
   it("combines the place, region, and country code", () => {
@@ -22,6 +26,24 @@ describe("locationLabel", () => {
     expect(
       locationLabel({ name: "", admin1: "Oregon", countryCode: "US" }),
     ).toBe("Oregon, US");
+  });
+});
+
+describe("forecastPath", () => {
+  it("builds the URL-backed forecast link for a place", () => {
+    expect(
+      forecastPath({
+        latitude: 51.5,
+        longitude: -0.12,
+        label: "London, England, GB",
+      }),
+    ).toBe("/forecast?lat=51.5&lon=-0.12&label=London%2C+England%2C+GB");
+  });
+
+  it("keeps negative and fractional coordinates intact", () => {
+    expect(
+      forecastPath({ latitude: -33.8688, longitude: 151.2093, label: "Sydney" }),
+    ).toBe("/forecast?lat=-33.8688&lon=151.2093&label=Sydney");
   });
 });
 

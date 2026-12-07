@@ -5,6 +5,8 @@ import { ArrowRight, MapPin, Shirt, Sparkles } from "lucide-react";
 import { ForecastErrorState } from "@/components/forecast/forecast-error";
 import { ForecastWorkspace } from "@/components/forecast/forecast-workspace";
 import { LocationSearch } from "@/components/location-search";
+import { SaveLocationButton } from "@/components/saved-locations/save-location-button";
+import { getSavedLocations } from "@/lib/data/saved-locations";
 import { getWardrobe } from "@/lib/data/wardrobe";
 import {
   readForecastTarget,
@@ -16,6 +18,7 @@ import {
   TEMPERATURE_UNIT_COOKIE,
 } from "@/lib/preferences";
 import { recommendOutfits } from "@/lib/recommendation/engine";
+import { isSavedPlace } from "@/lib/saved-locations";
 import { requireSession } from "@/lib/session";
 import { weatherErrorMessage } from "@/lib/weather/errors";
 import { getForecast } from "@/lib/weather/open-meteo";
@@ -38,14 +41,16 @@ export default async function ForecastPage({
   }
 
   const { coordinates, label } = target;
-  // Weather and wardrobe are independent, so ask for both at once. Converting
-  // the weather rejection keeps a failed wardrobe load from leaving it unhandled.
-  const [wardrobe, weather] = await Promise.all([
+  // Weather, wardrobe, and saved places are independent, so ask for them at
+  // once. Converting the weather rejection keeps a failed wardrobe load from
+  // leaving it unhandled.
+  const [wardrobe, weather, savedLocations] = await Promise.all([
     wardrobeRequest,
     getForecast(coordinates.latitude, coordinates.longitude).then(
       (forecast) => ({ ok: true as const, forecast }),
       (error: unknown) => ({ ok: false as const, error }),
     ),
+    getSavedLocations(session.user.id),
   ]);
 
   if (!weather.ok) {
@@ -71,6 +76,14 @@ export default async function ForecastPage({
         </p>
         <div className="w-full sm:w-80">
           <LocationSearch initialLabel={label} compact />
+          <div className="mt-2 flex justify-end">
+            <SaveLocationButton
+              latitude={coordinates.latitude}
+              longitude={coordinates.longitude}
+              label={label}
+              alreadySaved={isSavedPlace(savedLocations, coordinates)}
+            />
+          </div>
         </div>
       </div>
 

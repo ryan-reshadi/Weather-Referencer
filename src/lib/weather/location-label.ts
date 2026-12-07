@@ -11,3 +11,18 @@ export function locationLabel(location: LabelSource) {
 export function locationSearchPath(query: string) {
   return `/api/locations?q=${encodeURIComponent(query)}`;
 }
+
+/** The forecast is URL-backed, so a saved place opens the same page a search does. */
+export function forecastPath(location: {
+  latitude: number;
+  longitude: number;
+  label: string;
+}) {
+  const params = new URLSearchParams({
+    lat: String(location.latitude),
+    lon: String(location.longitude),
+    label: location.label,
+  });
+
+  return `/forecast?${params.toString()}`;
+}

@@ -7,10 +7,12 @@ import { WeatherError } from "@/lib/weather/errors";
 const mocks = vi.hoisted(() => ({
   requireSession: vi.fn(),
   getWardrobe: vi.fn(),
+  getSavedLocations: vi.fn(),
   getForecast: vi.fn(),
   recommendOutfits: vi.fn(),
   workspace: vi.fn<(props: Record<string, unknown>) => string>(() => "workspace"),
   locationSearch: vi.fn<(props: Record<string, unknown>) => string>(() => "search"),
+  saveButton: vi.fn<(props: Record<string, unknown>) => string>(() => "save"),
   unitValue: undefined as string | undefined,
 }));
 
@@ -24,6 +26,9 @@ vi.mock("next/headers", () => ({
   }),
 }));
 vi.mock("@/lib/data/wardrobe", () => ({ getWardrobe: mocks.getWardrobe }));
+vi.mock("@/lib/data/saved-locations", () => ({
+  getSavedLocations: mocks.getSavedLocations,
+}));
 vi.mock("@/lib/weather/open-meteo", () => ({
   getForecast: mocks.getForecast,
 }));
@@ -35,6 +40,9 @@ vi.mock("@/components/forecast/forecast-workspace", () => ({
 }));
 vi.mock("@/components/location-search", () => ({
   LocationSearch: mocks.locationSearch,
+}));
+vi.mock("@/components/saved-locations/save-location-button", () => ({
+  SaveLocationButton: mocks.saveButton,
 }));
 
 import ForecastPage from "./page";
@@ -95,6 +103,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.requireSession.mockResolvedValue({ user: { id: "user-1" } });
   mocks.getWardrobe.mockResolvedValue([]);
+  mocks.getSavedLocations.mockResolvedValue([]);
   mocks.getForecast.mockResolvedValue(FORECAST);
   mocks.recommendOutfits.mockReturnValue(RECOMMENDATIONS);
   mocks.unitValue = undefined;
@@ -116,6 +125,7 @@ describe("ForecastPage", () => {
     expect(mocks.workspace).not.toHaveBeenCalled();
     expect(mocks.requireSession).toHaveBeenCalled();
     expect(mocks.getWardrobe).toHaveBeenCalledWith("user-1");
+    expect(mocks.getSavedLocations).not.toHaveBeenCalled();
   });
 
   it("requests the forecast before the wardrobe finishes loading", async () => {
@@ -239,6 +249,43 @@ describe("ForecastPage", () => {
       locationLabel: "Brooklyn, NY",
       wardrobeCount: 1,
       initialUnit: "c",
+    });
+    expect(mocks.getSavedLocations).toHaveBeenCalledWith("user-1");
+  });
+
+  it("offers to save the place while it is not saved yet", async () => {
+    await renderPage({
+      lat: "40.6501",
+      lon: "-73.94958",
+      label: "Brooklyn, NY",
+    });
+
+    expect(mocks.saveButton.mock.calls[0]?.[0]).toMatchObject({
+      latitude: 40.6501,
+      longitude: -73.94958,
+      label: "Brooklyn, NY",
+      alreadySaved: false,
+    });
+  });
+
+  it("shows the place as saved once its coordinates are stored", async () => {
+    mocks.getSavedLocations.mockResolvedValue([
+      {
+        id: "place-1",
+        label: "Brooklyn, NY",
+        latitude: 40.6501,
+        longitude: -73.9496,
+      },
+    ]);
+
+    await renderPage({
+      lat: "40.6501",
+      lon: "-73.94958",
+      label: "Brooklyn, NY",
+    });
+
+    expect(mocks.saveButton.mock.calls[0]?.[0]).toMatchObject({
+      alreadySaved: true,
     });
   });
 

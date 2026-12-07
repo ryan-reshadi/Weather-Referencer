@@ -11,9 +11,18 @@ const mocks = vi.hoisted(() => ({
   recommendOutfits: vi.fn(),
   workspace: vi.fn<(props: Record<string, unknown>) => string>(() => "workspace"),
   locationSearch: vi.fn<(props: Record<string, unknown>) => string>(() => "search"),
+  unitValue: undefined as string | undefined,
 }));
 
 vi.mock("@/lib/session", () => ({ requireSession: mocks.requireSession }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    get: (name: string) =>
+      name === "temperature-unit" && mocks.unitValue
+        ? { value: mocks.unitValue }
+        : undefined,
+  }),
+}));
 vi.mock("@/lib/data/wardrobe", () => ({ getWardrobe: mocks.getWardrobe }));
 vi.mock("@/lib/weather/open-meteo", () => ({
   getForecast: mocks.getForecast,
@@ -88,6 +97,7 @@ beforeEach(() => {
   mocks.getWardrobe.mockResolvedValue([]);
   mocks.getForecast.mockResolvedValue(FORECAST);
   mocks.recommendOutfits.mockReturnValue(RECOMMENDATIONS);
+  mocks.unitValue = undefined;
 });
 
 async function renderPage(params: Record<string, string | string[]> = {}) {
@@ -228,6 +238,21 @@ describe("ForecastPage", () => {
       recommendations: RECOMMENDATIONS,
       locationLabel: "Brooklyn, NY",
       wardrobeCount: 1,
+      initialUnit: "c",
+    });
+  });
+
+  it("opens the forecast with the saved default unit", async () => {
+    mocks.unitValue = "f";
+
+    await renderPage({
+      lat: "40.6501",
+      lon: "-73.94958",
+      label: "Brooklyn, NY",
+    });
+
+    expect(mocks.workspace.mock.calls[0]?.[0]).toMatchObject({
+      initialUnit: "f",
     });
   });
 

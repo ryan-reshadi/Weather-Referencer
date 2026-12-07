@@ -24,6 +24,7 @@ import {
   weekday,
 } from "@/lib/forecast/format";
 import { activeDayIndex } from "@/lib/forecast/selection";
+import { TEMPERATURE_UNITS } from "@/lib/preferences";
 import type {
   Outfit,
   RecommendationResult,
@@ -42,14 +43,16 @@ export function ForecastWorkspace({
   recommendations,
   locationLabel,
   wardrobeCount,
+  initialUnit,
 }: {
   forecast: Forecast;
   recommendations: RecommendationResult;
   locationLabel: string;
   wardrobeCount: number;
+  initialUnit: TemperatureUnit;
 }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [unit, setUnit] = useState<TemperatureUnit>("c");
+  const [unit, setUnit] = useState<TemperatureUnit>(initialUnit);
   const activeIndex = activeDayIndex(recommendations.days.length, selectedIndex);
   const selected = recommendations.days[activeIndex];
   const day = selected.day;
@@ -72,19 +75,19 @@ export function ForecastWorkspace({
           aria-label="Temperature unit"
           className="inline-flex w-fit shrink-0 rounded-full border border-line bg-paper-raised p-1 shadow-sm"
         >
-          {(["c", "f"] as const).map((option) => (
+          {TEMPERATURE_UNITS.map((option) => (
             <button
-              key={option}
+              key={option.value}
               type="button"
-              onClick={() => setUnit(option)}
-              aria-pressed={unit === option}
+              onClick={() => setUnit(option.value)}
+              aria-pressed={unit === option.value}
               className={`pressable rounded-full px-3.5 py-1.5 text-xs font-semibold ${
-                unit === option
+                unit === option.value
                   ? "bg-ink text-paper"
                   : "text-ink-soft hover:text-ink"
               }`}
             >
-              °{option.toUpperCase()}
+              {option.symbol}
             </button>
           ))}
         </div>
@@ -249,7 +252,7 @@ export function ForecastWorkspace({
             </Link>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-2 text-xs font-medium text-ink-soft">
               <Thermometer aria-hidden="true" className="size-3.5" />
-              {unit === "c" ? "Celsius" : "Fahrenheit"}
+              {TEMPERATURE_UNITS.find((option) => option.value === unit)?.label}
             </span>
           </div>
         </aside>

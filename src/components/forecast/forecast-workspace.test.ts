@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import type { TemperatureUnit } from "@/lib/forecast/format";
 import type { DailyForecast, Forecast } from "@/lib/weather/types";
 import type {
   DayRecommendation,
@@ -109,13 +110,19 @@ const recommendations: RecommendationResult = {
 function renderWorkspace({
   result = recommendations,
   wardrobeCount = 1,
-}: { result?: RecommendationResult; wardrobeCount?: number } = {}) {
+  initialUnit = "c",
+}: {
+  result?: RecommendationResult;
+  wardrobeCount?: number;
+  initialUnit?: TemperatureUnit;
+} = {}) {
   return render(
     createElement(ForecastWorkspace, {
       forecast,
       recommendations: result,
       locationLabel: "London, England, GB",
       wardrobeCount,
+      initialUnit,
     }),
   );
 }
@@ -167,6 +174,14 @@ describe("ForecastWorkspace header", () => {
 
     expect(screen.getByText("Feels like 36° · Low 30°")).toBeTruthy();
     expect(screen.getByText("Fahrenheit")).toBeTruthy();
+    expect(screen.getByText("°F").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("opens with the saved Fahrenheit default", () => {
+    renderWorkspace({ initialUnit: "f" });
+
+    expect(screen.getByText("Fahrenheit")).toBeTruthy();
+    expect(screen.getByText("Feels like 36° · Low 30°")).toBeTruthy();
     expect(screen.getByText("°F").getAttribute("aria-pressed")).toBe("true");
   });
 });

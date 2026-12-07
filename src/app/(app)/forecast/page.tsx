@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { ArrowRight, MapPin, Shirt, Sparkles } from "lucide-react";
 import { ForecastErrorState } from "@/components/forecast/forecast-error";
 import { ForecastWorkspace } from "@/components/forecast/forecast-workspace";
@@ -10,6 +11,10 @@ import {
   wardrobeSummary,
   type ForecastSearchParams,
 } from "@/lib/forecast/view";
+import {
+  parseTemperatureUnit,
+  TEMPERATURE_UNIT_COOKIE,
+} from "@/lib/preferences";
 import { recommendOutfits } from "@/lib/recommendation/engine";
 import { requireSession } from "@/lib/session";
 import { weatherErrorMessage } from "@/lib/weather/errors";
@@ -54,6 +59,9 @@ export default async function ForecastPage({
 
   const forecast = weather.forecast;
   const recommendations = recommendOutfits(forecast.days, wardrobe);
+  const initialUnit = parseTemperatureUnit(
+    (await cookies()).get(TEMPERATURE_UNIT_COOKIE)?.value,
+  );
 
   return (
     <div>
@@ -71,6 +79,7 @@ export default async function ForecastPage({
         recommendations={recommendations}
         locationLabel={label}
         wardrobeCount={wardrobe.length}
+        initialUnit={initialUnit}
       />
     </div>
   );

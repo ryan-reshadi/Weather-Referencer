@@ -6,7 +6,10 @@ export function proxy(request: NextRequest) {
 
   if (!sessionCookie) {
     const url = new URL("/", request.url);
-    url.searchParams.set("next", request.nextUrl.pathname);
+    url.searchParams.set(
+      "next",
+      `${request.nextUrl.pathname}${request.nextUrl.search}`,
+    );
     return NextResponse.redirect(url);
   }
 

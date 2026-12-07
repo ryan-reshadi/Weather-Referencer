@@ -5,6 +5,7 @@ import { Logo } from "@/components/logo";
 import { SignInButton } from "@/components/sign-in-button";
 import { WeatherIcon } from "@/components/weather-icon";
 import { googleConfigured } from "@/lib/auth";
+import { safeCallbackPath } from "@/lib/routing";
 import { getSession } from "@/lib/session";
 
 const FEATURES = [
@@ -28,11 +29,25 @@ const FEATURES = [
   },
 ];
 
-export default async function Home() {
+type SearchParams = {
+  next?: string | string[];
+};
+
+function first(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const params = await searchParams;
+  const callbackURL = safeCallbackPath(first(params.next));
   const session = await getSession();
 
   if (session) {
-    redirect("/forecast");
+    redirect(callbackURL);
   }
 
   return (
@@ -48,6 +63,7 @@ export default async function Home() {
           </Link>
           <SignInButton
             configured={googleConfigured}
+            callbackURL={callbackURL}
             label="Sign in"
             showNote={false}
           />
@@ -68,7 +84,10 @@ export default async function Home() {
           </p>
 
           <div className="mt-8 max-w-md">
-            <SignInButton configured={googleConfigured} />
+            <SignInButton
+              configured={googleConfigured}
+              callbackURL={callbackURL}
+            />
           </div>
 
           <dl className="mt-11 grid max-w-lg grid-cols-3 gap-4 border-t border-line pt-6">
@@ -223,6 +242,7 @@ export default async function Home() {
           </div>
           <SignInButton
             configured={googleConfigured}
+            callbackURL={callbackURL}
             label="Start with Google"
             showNote={false}
           />

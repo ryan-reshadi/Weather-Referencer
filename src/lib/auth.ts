@@ -58,6 +58,17 @@ export const auth = betterAuth({
     autoSignIn: true,
     minPasswordLength: 8,
   },
+  account: {
+    accountLinking: {
+      enabled: true,
+      // Password sign-ups are never marked verified because no verification
+      // mailer is configured. Better Auth otherwise refuses to attach Google
+      // to that existing user and redirects back with `account_not_linked`,
+      // so anyone who registered with a password first could never use Google.
+      // Google's own verified address is the proof of ownership in that case.
+      requireLocalEmailVerified: false,
+    },
+  },
   session: {
     cookieCache: {
       enabled: true,

@@ -13,6 +13,12 @@ type AuthConfig = {
     protocol?: string;
     fallback?: string;
   };
+  account?: {
+    accountLinking?: {
+      enabled?: boolean;
+      requireLocalEmailVerified?: boolean;
+    };
+  };
   advanced?: { trustedProxyHeaders?: boolean };
   session?: { cookieCache?: { enabled?: boolean; maxAge?: number } };
   plugins?: unknown[];
@@ -170,6 +176,9 @@ describe("auth configuration", () => {
         requireEmailVerification: false,
         autoSignIn: true,
         minPasswordLength: 8,
+      },
+      account: {
+        accountLinking: { enabled: true, requireLocalEmailVerified: false },
       },
       session: { cookieCache: { enabled: true, maxAge: 300 } },
       baseURL: {

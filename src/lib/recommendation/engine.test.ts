@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import type { ClothingItem, ClothingType } from "@/lib/clothing";
 import type { DailyForecast } from "@/lib/weather/types";
 import { profileItem } from "./attributes";
-import { recommendOutfits } from "./engine";
+import {
+  buildContext,
+  buildWarnings,
+  missingParts,
+  recommendOutfits,
+  sharedWarnings,
+} from "./engine";
+import type { Outfit } from "./types";
 
 function item(
   id: string,
@@ -247,5 +254,520 @@ describe("recommendOutfits", () => {
     expect(new Set(outfits.map((outfit) => outfit.id)).size).toBe(
       outfits.length,
     );
+  });
+});
+describe("buildContext", () => {
+  const feelsAt = (value: number) =>
+    day({ feelsLikeMaxC: value, feelsLikeMinC: value });
+
+  it("steps the warmth target down as it gets colder", () => {
+    expect(buildContext(feelsAt(30)).targetWarmth).toBe(0.9);
+    expect(buildContext(feelsAt(25)).targetWarmth).toBe(1.6);
+    expect(buildContext(feelsAt(21)).targetWarmth).toBe(2.3);
+    expect(buildContext(feelsAt(18)).targetWarmth).toBe(3.2);
+    expect(buildContext(feelsAt(13)).targetWarmth).toBe(4.2);
+    expect(buildContext(feelsAt(8)).targetWarmth).toBe(5.2);
+    expect(buildContext(feelsAt(-3)).targetWarmth).toBe(7.2);
+  });
+
+  it("raises the rain risk from measured precipitation", () => {
+    expect(
+      buildContext(day({ rainChance: 0, precipitationMm: 0.1 })).rainRisk,
+    ).toBe(0);
+    expect(
+      buildContext(day({ rainChance: 0, precipitationMm: 0.5 })).rainRisk,
+    ).toBe(35);
+    expect(
+      buildContext(day({ rainChance: 0, precipitationMm: 3 })).rainRisk,
+    ).toBe(65);
+    expect(
+      buildContext(day({ rainChance: 90, precipitationMm: 0 })).rainRisk,
+    ).toBe(90);
+  });
+
+  it("flags snow, freezing air, and humidity separately", () => {
+    const snowy = buildContext(
+      day({ weatherCode: 73, feelsLikeMaxC: -2, feelsLikeMinC: -2 }),
+    );
+
+    expect(snowy.snow).toBe(true);
+    expect(snowy.freezing).toBe(true);
+    expect(snowy.cold).toBe(true);
+    expect(snowy.humid).toBe(false);
+
+    const muggy = buildContext(
+      day({ feelsLikeMaxC: 22, feelsLikeMinC: 22, humidityMean: 82 }),
+    );
+
+    expect(muggy.humid).toBe(true);
+    expect(muggy.snow).toBe(false);
+    expect(muggy.freezing).toBe(false);
+  });
+});
+
+describe("missingParts", () => {
+  const top = profileItem(item("tee", "Cotton tee", "t-shirt", "top"));
+  const bottom = profileItem(item("jeans", "Blue jeans", "jeans", "bottom"));
+  const footwear = profileItem(
+    item("sneakers", "Canvas sneakers", "sneakers", "footwear"),
+  );
+  const dress = profileItem(item("dress", "Summer dress", "dress", "full_body"));
+
+  it("names every part an empty candidate lacks", () => {
+    expect(missingParts({ accessories: [] })).toEqual([
+      "top",
+      "bottom",
+      "footwear",
+    ]);
+  });
+
+  it("lets a full-body item cover top and bottom", () => {
+    expect(missingParts({ fullBody: dress, accessories: [] })).toEqual([
+      "footwear",
+    ]);
+  });
+
+  it("reports nothing for a complete outfit", () => {
+    expect(missingParts({ top, bottom, footwear, accessories: [] })).toEqual(
+      [],
+    );
+  });
+});
+
+describe("buildWarnings", () => {
+  const tee = profileItem(item("tee", "Cotton tee", "t-shirt", "top"));
+  const shell = profileItem(
+    item("shell", "Rain shell", "rain-shell", "outerwear", [
+      "waterproof",
+      "windproof",
+    ]),
+  );
+  const boots = profileItem(
+    item("boots", "Rain boots", "boots", "footwear", ["waterproof"]),
+  );
+
+  it("asks for the parts a sparse candidate is missing", () => {
+    expect(buildWarnings({ accessories: [] }, buildContext(day()))).toEqual([
+      "Add footwear to complete this outfit.",
+      "Add a top or full-body item to complete this outfit.",
+      "Add a bottom to complete this outfit.",
+    ]);
+  });
+
+  it("flags rain and wind when the outer layer cannot answer them", () => {
+    expect(
+      buildWarnings({ top: tee, accessories: [] }, buildContext(coldRain)),
+    ).toEqual([
+      "Rain is likely, but no rain-ready outer layer is in this outfit.",
+      "It will be windy, but no wind-resistant outer layer is in this outfit.",
+      "Add footwear to complete this outfit.",
+      "Add a bottom to complete this outfit.",
+    ]);
+  });
+
+  it("accepts an outer layer that handles both", () => {
+    expect(
+      buildWarnings(
+        { top: tee, outer: shell, footwear: boots, accessories: [] },
+        buildContext(coldRain),
+      ),
+    ).toEqual(["Add a bottom to complete this outfit."]);
+  });
+});
+describe("recommendOutfits weather branches", () => {
+  const snowy = day({
+    weatherCode: 71,
+    condition: "Snow",
+    icon: "snow",
+    tempMaxC: -1,
+    tempMinC: -6,
+    feelsLikeMaxC: -2,
+    feelsLikeMinC: -8,
+    humidityMean: 80,
+    rainChance: 70,
+    precipitationMm: 2,
+    windMaxKmh: 20,
+    windGustKmh: 30,
+    uvMax: 1,
+  });
+
+  const freezing = day({
+    weatherCode: 3,
+    tempMaxC: -1,
+    tempMinC: -1,
+    feelsLikeMaxC: -1,
+    feelsLikeMinC: -1,
+    humidityMean: 60,
+    rainChance: 0,
+    precipitationMm: 0,
+    windMaxKmh: 8,
+    windGustKmh: 12,
+  });
+
+  const calmCold = day({
+    weatherCode: 2,
+    feelsLikeMaxC: 9,
+    feelsLikeMinC: 9,
+    humidityMean: 60,
+    rainChance: 0,
+    precipitationMm: 0,
+    windMaxKmh: 8,
+    windGustKmh: 10,
+  });
+
+  const muggyRain = day({
+    weatherCode: 61,
+    feelsLikeMaxC: 20,
+    feelsLikeMinC: 20,
+    humidityMean: 82,
+    rainChance: 60,
+    precipitationMm: 1,
+    windMaxKmh: 12,
+    windGustKmh: 20,
+    uvMax: 3,
+  });
+
+  const rainyMild = day({
+    weatherCode: 61,
+    feelsLikeMaxC: 19,
+    feelsLikeMinC: 19,
+    humidityMean: 60,
+    rainChance: 60,
+    precipitationMm: 1,
+    windMaxKmh: 10,
+    windGustKmh: 15,
+  });
+
+  const settled = day({
+    weatherCode: 1,
+    feelsLikeMaxC: 13,
+    feelsLikeMinC: 13,
+    humidityMean: 55,
+    rainChance: 5,
+    precipitationMm: 0,
+    windMaxKmh: 10,
+    windGustKmh: 18,
+    uvMax: 3,
+  });
+
+  const tee = item("tee", "Cotton tee", "t-shirt", "top");
+  const sweater = item("sweater", "Wool sweater", "sweater", "top", [
+    "thick",
+    "wool",
+  ]);
+  const jeans = item("jeans", "Blue jeans", "jeans", "bottom");
+  const shorts = item("shorts", "Everyday shorts", "shorts", "bottom", ["thin"]);
+  const sneakers = item("sneakers", "Canvas sneakers", "sneakers", "footwear");
+  const boots = item("boots", "Rain boots", "boots", "footwear", [
+    "waterproof",
+  ]);
+  const shell = item("shell", "Rain shell", "rain-shell", "outerwear", [
+    "waterproof",
+    "windproof",
+  ]);
+  const coat = item("coat", "Winter coat", "coat", "outerwear", [
+    "insulated",
+    "thick",
+  ]);
+
+  it("keeps snow wear warm and water resistant", () => {
+    const result = recommendOutfits([snowy], [sweater, jeans, boots, shell]);
+    const best = result.days[0].outfits[0];
+
+    expect(result.days[0].summary).toContain("snow");
+    expect(best.reasons).toContain("Warm, water-resistant choices for snow.");
+    expect(best.items.map((entry) => entry.name)).toContain("Rain boots");
+  });
+
+  it("prefers boots over sneakers when the air is freezing", () => {
+    const result = recommendOutfits(
+      [freezing],
+      [sweater, jeans, sneakers, boots],
+    );
+
+    expect(result.days[0].summary).toBe("Freezing and settled.");
+    expect(result.days[0].outfits[0].items.map((entry) => entry.name)).toContain(
+      "Rain boots",
+    );
+  });
+
+  it("summarises every feels-like band", () => {
+    const summary = (value: number) =>
+      recommendOutfits(
+        [day({ feelsLikeMaxC: value, feelsLikeMinC: value })],
+        wardrobe,
+      ).days[0].summary;
+
+    expect(summary(30)).toBe("Hot and settled.");
+    expect(summary(25)).toBe("Warm and settled.");
+    expect(summary(21)).toBe("Mild and settled.");
+    expect(summary(13)).toBe("Cool and settled.");
+    expect(summary(-3)).toBe("Freezing and settled.");
+  });
+
+  it("lists the day's headline conditions in order", () => {
+    const result = recommendOutfits(
+      [
+        day({
+          feelsLikeMaxC: 30,
+          feelsLikeMinC: 30,
+          humidityMean: 82,
+          rainChance: 35,
+          precipitationMm: 0,
+          windMaxKmh: 34,
+          windGustKmh: 50,
+          uvMax: 8,
+        }),
+      ],
+      wardrobe,
+    );
+
+    expect(result.days[0].summary).toBe(
+      "Hot, with a chance of rain, humid, windy.",
+    );
+  });
+
+  it("explains a settled day when nothing else stands out", () => {
+    const result = recommendOutfits([settled], [sweater, jeans, sneakers]);
+
+    expect(result.days[0].outfits[0].reasons).toEqual([
+      "Layers matched to a feels-like 13°C day.",
+    ]);
+  });
+
+  it("adds an outer layer on a calm cold day", () => {
+    const result = recommendOutfits([calmCold], [
+      sweater,
+      jeans,
+      shell,
+      coat,
+      boots,
+    ]);
+
+    expect(
+      result.days[0].outfits[0].items.some(
+        (entry) => entry.category === "outerwear",
+      ),
+    ).toBe(true);
+  });
+
+  it("adds breathable layers and a shell on a humid rainy day", () => {
+    const result = recommendOutfits([muggyRain], [
+      item("linen", "Linen shirt", "shirt", "top", ["breathable"]),
+      shorts,
+      shell,
+      sneakers,
+    ]);
+    const best = result.days[0].outfits[0];
+
+    expect(best.items.map((entry) => entry.name)).toEqual(
+      expect.arrayContaining(["Linen shirt", "Rain shell"]),
+    );
+    expect(best.reasons).toContain("Breathable layers for humid air.");
+  });
+
+  it("keeps a breathable dress for a humid day", () => {
+    const result = recommendOutfits([hotHumid], [
+      item("dress", "Summer dress", "dress", "full_body", [
+        "thin",
+        "breathable",
+      ]),
+      item("sandals", "Leather sandals", "sandals", "footwear"),
+    ]);
+    const best = result.days[0].outfits[0];
+
+    expect(best.items.some((entry) => entry.type === "dress")).toBe(true);
+    expect(best.reasons).toContain("Breathable layers for humid air.");
+  });
+
+  it("keeps a full-body item on a rainy day", () => {
+    const result = recommendOutfits([rainyMild], [
+      item("dress", "Summer dress", "dress", "full_body", ["thin"]),
+      boots,
+    ]);
+
+    expect(
+      result.days[0].outfits[0].items.some((entry) => entry.type === "dress"),
+    ).toBe(true);
+  });
+
+  it("orders several full-body options", () => {
+    const result = recommendOutfits([hotHumid], [
+      item("dress", "Summer dress", "dress", "full_body", [
+        "thin",
+        "breathable",
+      ]),
+      item("jumpsuit", "Linen jumpsuit", "jumpsuit", "full_body", [
+        "thin",
+        "breathable",
+      ]),
+      item("sandals", "Leather sandals", "sandals", "footwear"),
+    ]);
+
+    expect(result.days[0].outfits).toHaveLength(2);
+    expect(
+      result.days[0].outfits.every((outfit) =>
+        outfit.items.some(
+          (entry) => entry.type === "dress" || entry.type === "jumpsuit",
+        ),
+      ),
+    ).toBe(true);
+  });
+
+  it("drops a light full-body item on a cold day but keeps a warm one", () => {
+    const result = recommendOutfits([coldRain], [
+      sweater,
+      jeans,
+      shell,
+      boots,
+      item("dress", "Summer dress", "dress", "full_body", ["thin"]),
+      item("jumpsuit", "Thermal jumpsuit", "jumpsuit", "full_body", [
+        "thick",
+        "insulated",
+      ]),
+    ]);
+    const names = result.days[0].outfits.flatMap((outfit) =>
+      outfit.items.map((entry) => entry.name),
+    );
+
+    expect(names).not.toContain("Summer dress");
+    expect(names).toContain("Thermal jumpsuit");
+  });
+
+  it("picks at most two accessories", () => {
+    const result = recommendOutfits([freezing], [
+      sweater,
+      jeans,
+      boots,
+      item("gloves", "Wool gloves", "gloves", "accessory"),
+      item("hat", "Wool beanie", "hat", "accessory"),
+      item("scarf", "Wool scarf", "scarf", "accessory"),
+    ]);
+    const accessories = result.days[0].outfits[0].items.filter(
+      (entry) => entry.category === "accessory",
+    );
+
+    expect(accessories).toHaveLength(2);
+  });
+
+  it("does not repeat an accessory that serves two purposes", () => {
+    const sunnyFreeze = day({
+      weatherCode: 0,
+      feelsLikeMaxC: -1,
+      feelsLikeMinC: -1,
+      humidityMean: 50,
+      rainChance: 0,
+      precipitationMm: 0,
+      windMaxKmh: 8,
+      windGustKmh: 10,
+      uvMax: 8,
+    });
+    const result = recommendOutfits([sunnyFreeze], [
+      sweater,
+      jeans,
+      boots,
+      item("hat", "Wool beanie", "hat", "accessory"),
+    ]);
+    const accessories = result.days[0].outfits[0].items.filter(
+      (entry) => entry.category === "accessory",
+    );
+
+    expect(accessories.map((entry) => entry.name)).toEqual(["Wool beanie"]);
+  });
+
+  it("falls back to any rain-ready accessory without an umbrella", () => {
+    const result = recommendOutfits([coldRain], [
+      sweater,
+      jeans,
+      boots,
+      item("rain-cover", "Packable rain cover", "other", "accessory", [
+        "waterproof",
+      ]),
+    ]);
+
+    expect(result.days[0].outfits[0].items.map((entry) => entry.name)).toContain(
+      "Packable rain cover",
+    );
+  });
+
+  it("warns about missing footwear and lists it as missing", () => {
+    const result = recommendOutfits([hotDry], [tee, shorts]);
+    const best = result.days[0].outfits[0];
+
+    expect(best.missing).toEqual(["footwear"]);
+    expect(best.warnings).toContain("Add footwear to complete this outfit.");
+  });
+
+  it("asks for a top and bottom when the wardrobe has only accessories", () => {
+    const result = recommendOutfits([hotDry], [
+      item("umbrella", "Packable umbrella", "umbrella", "accessory", [
+        "waterproof",
+      ]),
+    ]);
+
+    expect(result.days[0].outfits).toHaveLength(0);
+    expect(result.days[0].warnings).toEqual([
+      "Add at least one top and one bottom, or a full-body item, to build an outfit.",
+    ]);
+  });
+
+  it("labels lighter and warmer alternatives", () => {
+    const result = recommendOutfits([settled], [
+      item("plain-tee", "Cotton tee", "t-shirt", "top"),
+      item("plain-sweater", "Wool sweater", "sweater", "top"),
+      item("trousers", "Wool trousers", "pants", "bottom"),
+      item("heavy-jeans", "Heavy jeans", "jeans", "bottom", ["thick"]),
+      sneakers,
+    ]);
+    const labels = result.days[0].outfits.map((outfit) => outfit.label);
+
+    expect(labels).toHaveLength(3);
+    expect(labels[0]).toBe("Best match");
+    expect(labels).toContain("Warmer option");
+    expect(labels).toContain("Lighter option");
+  });
+});
+describe("sharedWarnings", () => {
+  const outfit = (warnings: string[]): Outfit => ({
+    id: "outfit",
+    label: "Best match",
+    items: [],
+    reasons: [],
+    warnings,
+    missing: [],
+    warmth: 0,
+    score: 0,
+  });
+
+  it("keeps a warning every outfit carries", () => {
+    expect(
+      sharedWarnings([outfit(["Add footwear"]), outfit(["Add footwear", "Windy"])]),
+    ).toEqual(["Add footwear"]);
+  });
+
+  it("drops a warning only some outfits carry", () => {
+    expect(sharedWarnings([outfit(["Add footwear"]), outfit(["Windy"])])).toEqual(
+      [],
+    );
+  });
+
+  it("has nothing to share when there are no outfits", () => {
+    expect(sharedWarnings([])).toEqual([]);
+  });
+});
+
+describe("profileItem", () => {
+  it("falls back to generic attributes for a type outside the catalogue", () => {
+    const stored = item(
+      "mystery",
+      "Mystery piece",
+      "spacesuit" as ClothingType,
+      "top",
+    );
+
+    expect(profileItem(stored).warmth).toBe(
+      profileItem(item("other-piece", "Other piece", "other", "top")).warmth,
+    );
+    expect(profileItem(stored).cues).toEqual([]);
   });
 });

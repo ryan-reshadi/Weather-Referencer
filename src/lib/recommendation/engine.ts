@@ -10,7 +10,7 @@ import type {
   RecommendationResult,
 } from "./types";
 
-type Context = {
+export type DayContext = {
   feels: number;
   targetWarmth: number;
   targetTop: number;
@@ -27,7 +27,7 @@ type Context = {
   highUv: boolean;
 };
 
-type Candidate = {
+export type OutfitCandidate = {
   top?: ItemProfile;
   bottom?: ItemProfile;
   fullBody?: ItemProfile;
@@ -36,7 +36,7 @@ type Candidate = {
   accessories: ItemProfile[];
 };
 
-type ScoredCandidate = Candidate & {
+type ScoredCandidate = OutfitCandidate & {
   score: number;
   warmth: number;
   coreKey: string;
@@ -47,7 +47,7 @@ const clamp = (value: number, min: number, max: number) =>
 
 const round = (value: number) => Math.round(value * 10) / 10;
 
-function buildContext(day: DailyForecast): Context {
+export function buildContext(day: DailyForecast): DayContext {
   const feels = day.feelsLikeMaxC * 0.68 + day.feelsLikeMinC * 0.32;
   const rainRisk = clamp(
     Math.max(
@@ -106,7 +106,7 @@ function warmthFit(profile: ItemProfile, target: number) {
   return -Math.abs(profile.warmth - target) * 2;
 }
 
-function scoreTop(profile: ItemProfile, context: Context) {
+function scoreTop(profile: ItemProfile, context: DayContext) {
   return (
     warmthFit(profile, context.targetTop) +
     (context.humid ? profile.breathability * 1.2 : 0) +
@@ -114,7 +114,7 @@ function scoreTop(profile: ItemProfile, context: Context) {
   );
 }
 
-function scoreBottom(profile: ItemProfile, context: Context) {
+function scoreBottom(profile: ItemProfile, context: DayContext) {
   return (
     warmthFit(profile, context.targetBottom) +
     (context.humid ? profile.breathability * 0.8 : 0) +
@@ -122,7 +122,7 @@ function scoreBottom(profile: ItemProfile, context: Context) {
   );
 }
 
-function scoreOuter(profile: ItemProfile, context: Context) {
+function scoreOuter(profile: ItemProfile, context: DayContext) {
   if (!context.outerNeeded) {
     return (
       -Math.max(0, profile.warmth - 2.4) * 1.5 -
@@ -138,7 +138,7 @@ function scoreOuter(profile: ItemProfile, context: Context) {
   );
 }
 
-function scoreFootwear(profile: ItemProfile, context: Context) {
+function scoreFootwear(profile: ItemProfile, context: DayContext) {
   let score = 0;
 
   if (context.snow || context.freezing) {
@@ -157,7 +157,7 @@ function scoreFootwear(profile: ItemProfile, context: Context) {
   return score;
 }
 
-function scoreFullBody(profile: ItemProfile, context: Context) {
+function scoreFullBody(profile: ItemProfile, context: DayContext) {
   return (
     warmthFit(profile, context.targetWarmth * 0.9) * 1.1 +
     (context.humid ? profile.breathability * 1.1 : 0) +
@@ -173,7 +173,7 @@ function isWindOuter(profile: ItemProfile | undefined) {
   return Boolean(profile && profile.wind >= 1);
 }
 
-function pickAccessories(profiles: ItemProfile[], context: Context) {
+function pickAccessories(profiles: ItemProfile[], context: DayContext) {
   const accessories = profiles
     .filter((profile) => profile.item.category === "accessory")
     .sort((a, b) => a.item.name.localeCompare(b.item.name));
@@ -205,7 +205,7 @@ function pickAccessories(profiles: ItemProfile[], context: Context) {
   return picks;
 }
 
-function scoreCandidate(candidate: Candidate, context: Context) {
+function scoreCandidate(candidate: OutfitCandidate, context: DayContext) {
   const topScore = candidate.top ? scoreTop(candidate.top, context) * 1.1 : 0;
   const bottomScore = candidate.bottom
     ? scoreBottom(candidate.bottom, context) * 1
@@ -231,7 +231,7 @@ function scoreCandidate(candidate: Candidate, context: Context) {
   );
 }
 
-function totalWarmth(candidate: Candidate) {
+function totalWarmth(candidate: OutfitCandidate) {
   return round(
     [
       candidate.top,
@@ -246,7 +246,7 @@ function totalWarmth(candidate: Candidate) {
   );
 }
 
-function coreKey(candidate: Candidate) {
+function coreKey(candidate: OutfitCandidate) {
   return [
     candidate.fullBody?.item.id ?? "",
     candidate.top?.item.id ?? "",
@@ -256,7 +256,7 @@ function coreKey(candidate: Candidate) {
     .join(":");
 }
 
-function allItems(candidate: Candidate): ItemProfile[] {
+function allItems(candidate: OutfitCandidate): ItemProfile[] {
   return [
     candidate.top,
     candidate.bottom,
@@ -267,7 +267,10 @@ function allItems(candidate: Candidate): ItemProfile[] {
   ].filter((profile): profile is ItemProfile => Boolean(profile));
 }
 
-function buildWarnings(candidate: Candidate, context: Context) {
+export function buildWarnings(
+  candidate: OutfitCandidate,
+  context: DayContext,
+) {
   const warnings = new Set<string>();
 
   if (context.rainRisk >= 50 && !isWetOuter(candidate.outer)) {
@@ -297,7 +300,16 @@ function buildWarnings(candidate: Candidate, context: Context) {
   return [...warnings];
 }
 
-function buildReasons(candidate: Candidate, context: Context) {
+/** The parts an outfit still lacks; a full-body item covers top and bottom. */
+export function missingParts(candidate: OutfitCandidate) {
+  return [
+    !candidate.top && !candidate.fullBody ? "top" : "",
+    !candidate.bottom && !candidate.fullBody ? "bottom" : "",
+    !candidate.footwear ? "footwear" : "",
+  ].filter(Boolean);
+}
+
+function buildReasons(candidate: OutfitCandidate, context: DayContext) {
   const reasons: string[] = [];
 
   if (context.rainRisk >= 45 && isWetOuter(candidate.outer)) {
@@ -341,7 +353,7 @@ function buildReasons(candidate: Candidate, context: Context) {
 function toOutfit(
   candidate: ScoredCandidate,
   label: OutfitLabel,
-  context: Context,
+  context: DayContext,
 ): Outfit {
   const items: OutfitItem[] = allItems(candidate).map((profile) => ({
     id: profile.item.id,
@@ -364,11 +376,7 @@ function toOutfit(
     items,
     reasons: buildReasons(candidate, context),
     warnings: buildWarnings(candidate, context),
-    missing: [
-      !candidate.top && !candidate.fullBody ? "top" : "",
-      !candidate.bottom && !candidate.fullBody ? "bottom" : "",
-      !candidate.footwear ? "footwear" : "",
-    ].filter(Boolean),
+    missing: missingParts(candidate),
     warmth: candidate.warmth,
     score: round(candidate.score),
   };
@@ -385,7 +393,7 @@ function labelFor(outfit: ScoredCandidate, best: ScoredCandidate, index: number)
   return "Another option" satisfies OutfitLabel;
 }
 
-function summarize(day: DailyForecast, context: Context) {
+function summarize(context: DayContext) {
   const temperature =
     context.feels >= 28
       ? "Hot"
@@ -410,6 +418,15 @@ function summarize(day: DailyForecast, context: Context) {
   return details.length
     ? `${temperature}, with ${details.slice(0, 3).join(", ")}.`
     : `${temperature} and settled.`;
+}
+
+/** Warnings worth repeating for the whole day: only those every outfit has. */
+export function sharedWarnings(outfits: Outfit[]) {
+  if (outfits.length === 0) return [];
+
+  return outfits[0].warnings.filter((warning) =>
+    outfits.every((outfit) => outfit.warnings.includes(warning)),
+  );
 }
 
 export function recommendDay(
@@ -464,7 +481,7 @@ export function recommendDay(
     ? footwear
     : [undefined];
 
-  const candidates: Candidate[] = [];
+  const candidates: OutfitCandidate[] = [];
 
   for (const top of tops) {
     for (const bottom of bottoms) {
@@ -521,15 +538,7 @@ export function recommendDay(
     toOutfit(candidate, labelFor(candidate, chosen[0], index), context),
   );
 
-  const warnings = new Set<string>();
-
-  if (outfits.length > 0) {
-    for (const warning of outfits[0].warnings) {
-      if (outfits.every((outfit) => outfit.warnings.includes(warning))) {
-        warnings.add(warning);
-      }
-    }
-  }
+  const warnings = new Set(sharedWarnings(outfits));
 
   if (profiles.length === 0) {
     warnings.add("Add clothes to your wardrobe to get outfit suggestions.");
@@ -542,7 +551,7 @@ export function recommendDay(
   return {
     day,
     outfits,
-    summary: summarize(day, context),
+    summary: summarize(context),
     warnings: [...warnings],
   };
 }

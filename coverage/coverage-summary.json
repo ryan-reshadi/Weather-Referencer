@@ -1,26 +1,26 @@
 {
   "total": {
     "lines": {
-      "total": 875,
-      "covered": 875,
+      "total": 894,
+      "covered": 894,
       "skipped": 0,
       "pct": 100
     },
     "statements": {
-      "total": 946,
-      "covered": 946,
+      "total": 966,
+      "covered": 966,
       "skipped": 0,
       "pct": 100
     },
     "functions": {
-      "total": 267,
-      "covered": 267,
+      "total": 273,
+      "covered": 273,
       "skipped": 0,
       "pct": 100
     },
     "branches": {
-      "total": 769,
-      "covered": 769,
+      "total": 776,
+      "covered": 776,
       "skipped": 0,
       "pct": 100
     },
@@ -53,6 +53,32 @@
     "branches": {
       "total": 2,
       "covered": 2,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\app\\error.tsx": {
+    "lines": {
+      "total": 1,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 100
+    },
+    "functions": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    },
+    "statements": {
+      "total": 1,
+      "covered": 1,
+      "skipped": 0,
+      "pct": 100
+    },
+    "branches": {
+      "total": 0,
+      "covered": 0,
       "skipped": 0,
       "pct": 100
     }
@@ -267,26 +293,26 @@
   },
   "C:\\Users\\ryanr\\OneDrive\\Projects\\Weather Referencer\\src\\app\\api\\locations\\route.ts": {
     "lines": {
-      "total": 19,
-      "covered": 19,
+      "total": 37,
+      "covered": 37,
       "skipped": 0,
       "pct": 100
     },
     "functions": {
-      "total": 1,
-      "covered": 1,
+      "total": 7,
+      "covered": 7,
       "skipped": 0,
       "pct": 100
     },
     "statements": {
-      "total": 20,
-      "covered": 20,
+      "total": 39,
+      "covered": 39,
       "skipped": 0,
       "pct": 100
     },
     "branches": {
-      "total": 20,
-      "covered": 20,
+      "total": 25,
+      "covered": 25,
       "skipped": 0,
       "pct": 100
     }
@@ -363,8 +389,8 @@
       "pct": 100
     },
     "branches": {
-      "total": 74,
-      "covered": 74,
+      "total": 76,
+      "covered": 76,
       "skipped": 0,
       "pct": 100
     }

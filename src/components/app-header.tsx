@@ -80,7 +80,7 @@ export function AppHeader({
             disabled={pending}
             aria-label="Sign out"
             title="Sign out"
-            className="pressable grid size-9 place-items-center rounded-full border border-line text-ink-soft hover:border-line-strong hover:bg-paper-deep hover:text-ink disabled:opacity-50"
+            className="pressable grid size-10 place-items-center rounded-full border border-line text-ink-soft hover:border-line-strong hover:bg-paper-deep hover:text-ink disabled:opacity-50"
           >
             <LogOut aria-hidden="true" className="size-4" />
           </button>

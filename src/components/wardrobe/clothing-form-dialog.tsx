@@ -162,7 +162,7 @@ export function ClothingFormDialog({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="grid size-9 shrink-0 place-items-center rounded-full border border-line text-ink-soft hover:bg-paper-deep hover:text-ink"
+            className="grid size-10 shrink-0 place-items-center rounded-full border border-line text-ink-soft hover:bg-paper-deep hover:text-ink"
           >
             <X aria-hidden="true" className="size-4" />
           </button>

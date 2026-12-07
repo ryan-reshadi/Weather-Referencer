@@ -42,7 +42,7 @@ export function SignInButton({
         onClick={signIn}
         disabled={!configured || loading}
         aria-busy={loading}
-        className="pressable inline-flex w-full items-center justify-center gap-2.5 rounded-full bg-ink px-6 py-3.5 text-sm font-semibold text-paper shadow-lift hover:bg-sky-deep disabled:cursor-not-allowed disabled:opacity-55 sm:w-auto"
+        className="pressable inline-flex w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-ink px-4 py-3.5 text-sm font-semibold text-paper shadow-lift hover:bg-sky-deep disabled:cursor-not-allowed disabled:opacity-55 sm:w-auto sm:px-6"
       >
         {loading ? (
           <Loader2 aria-hidden="true" className="size-4 animate-spin" />

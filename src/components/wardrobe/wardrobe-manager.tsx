@@ -294,7 +294,7 @@ function WardrobeCard({
             onClick={onEdit}
             aria-label={`Edit ${item.name}`}
             title="Edit"
-            className="grid size-8 place-items-center rounded-full text-ink-faint hover:bg-paper-deep hover:text-ink"
+            className="grid size-10 place-items-center rounded-full text-ink-faint hover:bg-paper-deep hover:text-ink"
           >
             <Pencil aria-hidden="true" className="size-3.5" />
           </button>
@@ -303,7 +303,7 @@ function WardrobeCard({
             onClick={onAskDelete}
             aria-label={`Delete ${item.name}`}
             title="Delete"
-            className="grid size-8 place-items-center rounded-full text-ink-faint hover:bg-danger/10 hover:text-danger"
+            className="grid size-10 place-items-center rounded-full text-ink-faint hover:bg-danger/10 hover:text-danger"
           >
             <Trash2 aria-hidden="true" className="size-3.5" />
           </button>

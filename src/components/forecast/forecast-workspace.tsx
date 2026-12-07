@@ -135,6 +135,7 @@ export function ForecastWorkspace({
               type="button"
               onClick={() => setSelectedIndex(index)}
               aria-pressed={active}
+              aria-label={`${index === 0 ? "Today" : weekday(forecastDay.date)} ${calendarDate(forecastDay.date)}: ${forecastDay.condition}, high ${temperature(forecastDay.tempMaxC, unit)} degrees, low ${temperature(forecastDay.tempMinC, unit)} degrees`}
               className={`pressable min-w-0 rounded-2xl border px-1.5 py-3 text-center sm:px-3 sm:py-4 ${
                 active
                   ? "border-ink/25 bg-ink text-paper shadow-lift"

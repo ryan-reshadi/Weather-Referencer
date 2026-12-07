@@ -165,6 +165,20 @@ describe("the prompt and response schema", () => {
     expect(GARMENT_INSTRUCTION).toContain("empty name");
     expect(GARMENT_INSTRUCTION).toContain("waterproof");
   });
+
+  it("asks for sleeve length only when the arms are in frame", () => {
+    expect(GARMENT_INSTRUCTION).toContain("long sleeve");
+    expect(GARMENT_INSTRUCTION).toContain("short sleeve");
+    expect(GARMENT_INSTRUCTION).toContain("never both");
+    expect(GARMENT_INSTRUCTION).toContain("out of frame");
+  });
+
+  it("offers both sleeve tags in the schema enum", () => {
+    const enumValues = GARMENT_RESPONSE_SCHEMA.properties.descriptors.items.enum;
+
+    expect(enumValues).toContain("short sleeve");
+    expect(enumValues).toContain("long sleeve");
+  });
 });
 
 describe("analyzeGarmentImage", () => {

@@ -134,6 +134,8 @@ export const DESCRIPTOR_PRESETS = [
   "cooling",
   "loose",
   "fitted",
+  "short sleeve",
+  "long sleeve",
 ] as const;
 
 export const DESCRIPTOR_SET = new Set<string>(DESCRIPTOR_PRESETS);

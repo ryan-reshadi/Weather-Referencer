@@ -113,6 +113,17 @@ const KEYWORD_EFFECTS: KeywordEffect[] = [
     warmth: 0.2,
     cue: "fitted",
   },
+  {
+    terms: ["long sleeve", "long sleeves", "long-sleeved"],
+    warmth: 0.3,
+    cue: "long sleeve",
+  },
+  {
+    terms: ["short sleeve", "short sleeves", "short-sleeved"],
+    warmth: -0.2,
+    breathability: 0.2,
+    cue: "short sleeve",
+  },
 ];
 
 function normalize(value: string) {

@@ -20,6 +20,18 @@ describe("safeCallbackPath", () => {
   it("caps long paths", () => {
     expect(safeCallbackPath(`/${"a".repeat(600)}`)).toHaveLength(500);
   });
+
+  it.each([
+    ["an encoded slash", "/%2f%2fevil.com"],
+    ["an uppercase encoded slash", "/%2F%2Fevil.com"],
+    ["an encoded backslash", "/%5cevil.com"],
+    ["a tab", "/forecast\t/evil"],
+    ["a newline", "/forecast\nLocation: https://evil.com"],
+    ["a fullwidth solidus", "/\uff0f\uff0fevil.com"],
+    ["a division slash", "/\u2215\u2215evil.com"],
+  ])("rejects %s", (_case, value) => {
+    expect(safeCallbackPath(value)).toBe(DEFAULT_CALLBACK_PATH);
+  });
 });
 
 describe("signInPath", () => {

@@ -2,6 +2,7 @@ import {
   boolean,
   doublePrecision,
   index,
+  integer,
   pgTable,
   text,
   timestamp,
@@ -166,3 +167,17 @@ export const savedLocations = pgTable(
 
 export type SavedLocationRow = typeof savedLocations.$inferSelect;
 export type NewSavedLocationRow = typeof savedLocations.$inferInsert;
+
+/**
+ * One fixed-window counter per key, shared by every serverless instance.
+ * The app uses it for per-user quotas; Better Auth uses it through
+ * `rateLimit.customStorage` so sign-in limits stop resetting on cold starts.
+ * A row is overwritten in place when its window ends, so the table stays small.
+ */
+export const rateLimit = pgTable("rate_limit", {
+  key: text("key").primaryKey(),
+  count: integer("count").default(0).notNull(),
+  resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+});
+
+export type RateLimitRow = typeof rateLimit.$inferSelect;

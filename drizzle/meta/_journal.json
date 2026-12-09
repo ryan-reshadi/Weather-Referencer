@@ -15,6 +15,13 @@
       "when": 1796631959284,
       "tag": "0001_milky_sprite",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796784512458,
+      "tag": "0002_rate_limit",
+      "breakpoints": true
     }
   ]
 }

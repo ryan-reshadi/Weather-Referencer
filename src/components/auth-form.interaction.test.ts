@@ -215,6 +215,65 @@ describe("AuthForm sign up", () => {
     expect(mocks.push).toHaveBeenCalledWith("/forecast");
   });
 
+  it("opens the new account with the same credentials", async () => {
+    render(createElement(AuthForm));
+
+    fireEvent.click(toggle("Create account"));
+    fill(" person@example.com ", "password123");
+    fireEvent.click(submitButton());
+
+    await waitFor(() => {
+      expect(mocks.push).toHaveBeenCalledWith("/forecast");
+    });
+    expect(mocks.signUpEmail).toHaveBeenCalledWith({
+      email: "person@example.com",
+      password: "password123",
+      name: "Person",
+    });
+    expect(mocks.signInEmail).toHaveBeenCalledWith({
+      email: "person@example.com",
+      password: "password123",
+    });
+  });
+
+  it("never says an address is taken when the follow-up sign-in fails", async () => {
+    mocks.signInEmail.mockResolvedValueOnce({
+      error: { message: "Invalid email or password." },
+    });
+    render(createElement(AuthForm));
+
+    fireEvent.click(toggle("Create account"));
+    fill("person@example.com", "password123");
+    fireEvent.click(submitButton());
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert").textContent).toBe(
+        "Email or password is incorrect.",
+      );
+    });
+    expect(screen.getByRole("alert").textContent).not.toMatch(/exists|taken/i);
+    expect(mocks.push).not.toHaveBeenCalled();
+    expect(submitButton().disabled).toBe(false);
+  });
+
+  it("does not blame the password when the follow-up sign-in is throttled", async () => {
+    mocks.signInEmail.mockResolvedValueOnce({
+      error: { status: 429, message: "Too many requests." },
+    });
+    render(createElement(AuthForm));
+
+    fireEvent.click(toggle("Create account"));
+    fill("person@example.com", "password123");
+    fireEvent.click(submitButton());
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert").textContent).toBe(
+        "Too many attempts. Try again in a moment.",
+      );
+    });
+    expect(mocks.push).not.toHaveBeenCalled();
+  });
+
   it("reports a failed account creation", async () => {
     mocks.signUpEmail.mockRejectedValueOnce(new Error("offline"));
     render(createElement(AuthForm));

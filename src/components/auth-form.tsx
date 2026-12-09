@@ -18,6 +18,13 @@ const INPUT_CLASS =
 const SUBMIT_CLASS =
   "pressable inline-flex w-full items-center justify-center gap-2 rounded-full bg-ink px-4 py-3 text-sm font-semibold text-paper shadow-lift hover:bg-sky-deep disabled:cursor-not-allowed disabled:opacity-60";
 
+/**
+ * Sign-up answers the same way for a new and a taken address, so a failed
+ * follow-up sign-in must not explain which one happened. This reads exactly
+ * like the sign-in error and reveals nothing.
+ */
+const GENERIC_SIGN_IN_ERROR = "Email or password is incorrect.";
+
 const MODES: { value: AuthMode; label: string }[] = [
   { value: "signIn", label: "Sign in" },
   { value: "signUp", label: "Create account" },
@@ -55,18 +62,45 @@ export function AuthForm({ callbackURL = "/forecast" }: { callbackURL?: string }
 
     try {
       const credentials = { email: email.trim(), password };
-      const result =
-        mode === "signUp"
-          ? await authClient.signUp.email({
-              ...credentials,
-              name: displayNameFromEmail(credentials.email),
-            })
-          : await authClient.signIn.email(credentials);
 
-      if (result.error) {
-        setError(authErrorMessage(result.error, mode));
-        setPending(false);
-        return;
+      if (mode === "signUp") {
+        const created = await authClient.signUp.email({
+          ...credentials,
+          name: displayNameFromEmail(credentials.email),
+        });
+
+        if (created.error) {
+          setError(authErrorMessage(created.error, mode));
+          setPending(false);
+          return;
+        }
+
+        // Sign-up no longer starts a session, because a session would tell a
+        // duplicate address apart from a new one. Open the new account here.
+        const opened = await authClient.signIn.email(credentials);
+
+        if (opened.error) {
+          // The account exists either way; do not blame the password when the
+          // real answer was a rate limit.
+          const throttled =
+            (opened.error as { status?: number }).status === 429;
+
+          setError(
+            throttled
+              ? "Too many attempts. Try again in a moment."
+              : GENERIC_SIGN_IN_ERROR,
+          );
+          setPending(false);
+          return;
+        }
+      } else {
+        const result = await authClient.signIn.email(credentials);
+
+        if (result.error) {
+          setError(authErrorMessage(result.error, mode));
+          setPending(false);
+          return;
+        }
       }
 
       router.push(callbackURL);

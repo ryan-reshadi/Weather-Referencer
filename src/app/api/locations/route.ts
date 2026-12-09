@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { methodNotAllowed } from "@/lib/http/method-not-allowed";
+import {
+  consumeQuota,
+  GLOBAL_LOCATION_RULE,
+  LOCATION_RULE,
+} from "@/lib/rate-limit";
 import { getSessionFromRequest } from "@/lib/session";
 import { searchAddresses } from "@/lib/weather/address-search";
 import { WeatherError } from "@/lib/weather/errors";
@@ -84,6 +89,32 @@ export async function GET(request: Request) {
 
   if (!parsed.success || !hasOnlyQueryParameter(params)) {
     return NextResponse.json({ error: INVALID_SEARCH }, { status: 400 });
+  }
+
+  // Every distinct query costs two upstream calls, and those quotas are shared
+  // by the whole app, so one account cannot be allowed to drain them. The
+  // helper checks the personal cap before the shared breaker.
+  const quota = await consumeQuota({
+    key: `locations:${session.user.id}`,
+    rule: LOCATION_RULE,
+    globalRule: GLOBAL_LOCATION_RULE,
+  });
+
+  if (!quota.allowed) {
+    return NextResponse.json(
+      {
+        error:
+          quota.scope === "global"
+            ? "Location search is at capacity right now. Try again soon."
+            : "Too many location searches. Try again later.",
+      },
+      {
+        status: 429,
+        headers: quota.retryAfterSeconds
+          ? { "Retry-After": String(quota.retryAfterSeconds) }
+          : undefined,
+      },
+    );
   }
 
   try {

@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   getSessionFromRequest: vi.fn(),
   searchLocations: vi.fn(),
   searchAddresses: vi.fn(),
+  consumeQuota: vi.fn(),
 }));
 
 vi.mock("@/lib/session", () => ({
@@ -17,6 +18,16 @@ vi.mock("@/lib/weather/open-meteo", async () => {
 
 vi.mock("@/lib/weather/address-search", () => ({
   searchAddresses: mocks.searchAddresses,
+}));
+
+vi.mock("@/lib/rate-limit", () => ({
+  consumeQuota: mocks.consumeQuota,
+  LOCATION_RULE: { max: 120, windowSeconds: 3_600 },
+  GLOBAL_LOCATION_RULE: {
+    key: "locations:global",
+    max: 2_000,
+    windowSeconds: 3_600,
+  },
 }));
 
 import { DELETE, GET, PATCH, POST, PUT } from "./route";
@@ -37,6 +48,10 @@ beforeEach(() => {
   mocks.getSessionFromRequest.mockResolvedValue({ user: { id: "user-1" } });
   mocks.searchLocations.mockResolvedValue([]);
   mocks.searchAddresses.mockResolvedValue([]);
+  mocks.consumeQuota.mockResolvedValue({
+    allowed: true,
+    retryAfterSeconds: null,
+  });
 });
 
 describe("GET /api/locations", () => {
@@ -73,6 +88,56 @@ describe("GET /api/locations", () => {
     );
     await expect(response.json()).resolves.toEqual({ results: locations });
     expect(mocks.searchLocations).toHaveBeenCalledWith("Portland");
+  });
+
+  it("stops a search past the hourly quota without calling upstream", async () => {
+    mocks.consumeQuota.mockResolvedValueOnce({
+      allowed: false,
+      scope: "user",
+      retryAfterSeconds: 1_800,
+    });
+
+    const response = await GET(request());
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("1800");
+    await expect(response.json()).resolves.toEqual({
+      error: "Too many location searches. Try again later.",
+    });
+    expect(mocks.consumeQuota).toHaveBeenCalledWith({
+      key: "locations:user-1",
+      rule: { max: 120, windowSeconds: 3_600 },
+      globalRule: {
+        key: "locations:global",
+        max: 2_000,
+        windowSeconds: 3_600,
+      },
+    });
+    expect(mocks.searchLocations).not.toHaveBeenCalled();
+    expect(mocks.searchAddresses).not.toHaveBeenCalled();
+  });
+
+  it("names the shared breaker when that is what stopped the search", async () => {
+    mocks.consumeQuota.mockResolvedValueOnce({
+      allowed: false,
+      scope: "global",
+      retryAfterSeconds: 900,
+    });
+
+    const response = await GET(request());
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("900");
+    await expect(response.json()).resolves.toEqual({
+      error: "Location search is at capacity right now. Try again soon.",
+    });
+    expect(mocks.searchLocations).not.toHaveBeenCalled();
+  });
+
+  it("does not charge the quota for an invalid search", async () => {
+    await GET(request("P"));
+
+    expect(mocks.consumeQuota).not.toHaveBeenCalled();
   });
 
   it("rejects a query that is too short without searching", async () => {

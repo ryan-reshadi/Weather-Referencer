@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getSavedLocations } from "@/lib/data/saved-locations";
@@ -73,20 +73,39 @@ export async function saveLocation(
       return { ok: false, message: LIMIT_REACHED };
     }
 
-    const [inserted] = await db
-      .insert(savedLocations)
-      .values({ userId: session.user.id, ...place })
-      .onConflictDoNothing({
-        target: [
-          savedLocations.userId,
-          savedLocations.latitude,
-          savedLocations.longitude,
-        ],
-      })
-      .returning({ id: savedLocations.id });
+    const [inserted] = (
+      await db.execute<{ id: string }>(sql`
+        insert into saved_locations (user_id, label, latitude, longitude)
+        select ${session.user.id}, ${place.label}, ${place.latitude}, ${place.longitude}
+        where (
+          select count(*) from saved_locations
+          where user_id = ${session.user.id}
+        ) < ${SAVED_LOCATION_LIMIT}
+        on conflict do nothing
+        returning id
+      `)
+    ).rows;
 
-    // A concurrent save of the same place lost the race; it is still saved.
-    if (!inserted) return { ok: true, message: ALREADY_SAVED };
+    // The count and the insert share one statement, so a burst of saves cannot
+    // all pass the check above. The Neon HTTP driver has no transactions, so a
+    // parallel burst can still settle a row or two past the cap; the cost is
+    // only to the owner's own list, never to another account's data.
+    if (!inserted) {
+      const [existing] = (
+        await db.execute<{ present: boolean }>(sql`
+          select exists (
+            select 1 from saved_locations
+            where user_id = ${session.user.id}
+              and latitude = ${place.latitude}
+              and longitude = ${place.longitude}
+          ) as present
+        `)
+      ).rows;
+
+      return existing?.present
+        ? { ok: true, message: ALREADY_SAVED }
+        : { ok: false, message: LIMIT_REACHED };
+    }
   } catch (error) {
     console.error("Saved place could not be created", error);
     return { ok: false, message: SAVE_FAILED };

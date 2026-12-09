@@ -4,15 +4,16 @@ const mocks = vi.hoisted(() => ({
   requireSession: vi.fn(),
   revalidatePath: vi.fn(),
   getSavedLocations: vi.fn(),
-  insert: vi.fn(),
-  values: vi.fn(),
-  onConflictDoNothing: vi.fn(),
-  returningInsert: vi.fn(),
+  execute: vi.fn(),
   delete: vi.fn(),
   where: vi.fn(),
   returningDelete: vi.fn(),
   eq: vi.fn((column: unknown, value: unknown) => ({ column, value })),
   and: vi.fn((...conditions: unknown[]) => conditions),
+  sql: vi.fn((strings: TemplateStringsArray, ...values: unknown[]) => ({
+    text: strings.join("?"),
+    values,
+  })),
 }));
 
 vi.mock("@/lib/session", () => ({ requireSession: mocks.requireSession }));
@@ -20,9 +21,13 @@ vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("@/lib/data/saved-locations", () => ({
   getSavedLocations: mocks.getSavedLocations,
 }));
-vi.mock("drizzle-orm", () => ({ eq: mocks.eq, and: mocks.and }));
+vi.mock("drizzle-orm", () => ({
+  eq: mocks.eq,
+  and: mocks.and,
+  sql: mocks.sql,
+}));
 vi.mock("@/lib/db", () => ({
-  db: { insert: mocks.insert, delete: mocks.delete },
+  db: { execute: mocks.execute, delete: mocks.delete },
 }));
 
 import { savedLocations } from "@/lib/db/schema";
@@ -58,18 +63,17 @@ function savedRows(count: number) {
   }));
 }
 
+function lastInsertQuery() {
+  return mocks.execute.mock.calls[0]?.[0] as
+    | { text: string; values: unknown[] }
+    | undefined;
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.requireSession.mockResolvedValue({ user: { id: "user-1" } });
   mocks.getSavedLocations.mockResolvedValue([]);
-  mocks.insert.mockReturnValue({ values: mocks.values });
-  mocks.values.mockReturnValue({
-    onConflictDoNothing: mocks.onConflictDoNothing,
-  });
-  mocks.onConflictDoNothing.mockReturnValue({
-    returning: mocks.returningInsert,
-  });
-  mocks.returningInsert.mockResolvedValue([{ id: PLACE_ID }]);
+  mocks.execute.mockResolvedValue({ rows: [{ id: PLACE_ID }] });
   mocks.delete.mockReturnValue({ where: mocks.where });
   mocks.where.mockReturnValue({ returning: mocks.returningDelete });
   mocks.returningDelete.mockResolvedValue([{ id: PLACE_ID }]);
@@ -81,19 +85,17 @@ describe("saveLocation", () => {
 
     expect(result).toEqual({ ok: true, message: "Saved to your places." });
     expect(mocks.getSavedLocations).toHaveBeenCalledWith("user-1");
-    expect(mocks.values).toHaveBeenCalledWith({
-      userId: "user-1",
-      label: "Brooklyn, New York, US",
-      latitude: 40.6501,
-      longitude: -73.9496,
-    });
-    expect(mocks.onConflictDoNothing).toHaveBeenCalledWith({
-      target: [
-        savedLocations.userId,
-        savedLocations.latitude,
-        savedLocations.longitude,
-      ],
-    });
+    expect(mocks.execute).toHaveBeenCalledTimes(1);
+    expect(lastInsertQuery()?.text).toContain("on conflict do nothing");
+    expect(lastInsertQuery()?.values).toEqual(
+      expect.arrayContaining([
+        "user-1",
+        "Brooklyn, New York, US",
+        40.6501,
+        -73.9496,
+        SAVED_LOCATION_LIMIT,
+      ]),
+    );
     expect(mocks.revalidatePath.mock.calls).toEqual([
       ["/settings"],
       ["/forecast"],
@@ -113,7 +115,7 @@ describe("saveLocation", () => {
     const result = await saveLocation({ ok: false }, brooklynForm());
 
     expect(result).toEqual({ ok: true, message: "That place is already saved." });
-    expect(mocks.insert).not.toHaveBeenCalled();
+    expect(mocks.execute).not.toHaveBeenCalled();
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 
@@ -124,7 +126,7 @@ describe("saveLocation", () => {
 
     expect(result.ok).toBe(false);
     expect(result.message).toContain(`${SAVED_LOCATION_LIMIT} places`);
-    expect(mocks.insert).not.toHaveBeenCalled();
+    expect(mocks.execute).not.toHaveBeenCalled();
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 
@@ -138,12 +140,14 @@ describe("saveLocation", () => {
     const result = await saveLocation({ ok: false }, formData(values));
 
     expect(result).toEqual({ ok: false, message: "That place could not be saved." });
-    expect(mocks.insert).not.toHaveBeenCalled();
+    expect(mocks.execute).not.toHaveBeenCalled();
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 
   it("treats a lost insert race as already saved", async () => {
-    mocks.returningInsert.mockResolvedValue([]);
+    mocks.execute
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ present: true }] });
 
     const result = await saveLocation({ ok: false }, brooklynForm());
 
@@ -151,8 +155,20 @@ describe("saveLocation", () => {
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 
+  it("reports the limit when the guarded insert found no room", async () => {
+    mocks.execute
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ present: false }] });
+
+    const result = await saveLocation({ ok: false }, brooklynForm());
+
+    expect(result.ok).toBe(false);
+    expect(result.message).toContain(`${SAVED_LOCATION_LIMIT} places`);
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
   it("reports a failed save without refreshing the views", async () => {
-    mocks.returningInsert.mockRejectedValueOnce(new Error("db down"));
+    mocks.execute.mockRejectedValueOnce(new Error("db down"));
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
 
     const result = await saveLocation({ ok: false }, brooklynForm());
@@ -169,7 +185,7 @@ describe("saveLocation", () => {
     await expect(saveLocation({ ok: false }, brooklynForm())).rejects.toThrow(
       "NEXT_REDIRECT",
     );
-    expect(mocks.insert).not.toHaveBeenCalled();
+    expect(mocks.execute).not.toHaveBeenCalled();
   });
 });
 

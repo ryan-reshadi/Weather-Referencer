@@ -16,11 +16,16 @@ type AuthConfig = {
   account?: {
     accountLinking?: {
       enabled?: boolean;
+      disableImplicitLinking?: boolean;
       requireLocalEmailVerified?: boolean;
     };
   };
   advanced?: { trustedProxyHeaders?: boolean };
   session?: { cookieCache?: { enabled?: boolean; maxAge?: number } };
+  rateLimit?: {
+    enabled?: boolean;
+    customStorage?: { consume?: unknown };
+  };
   plugins?: unknown[];
 };
 
@@ -38,6 +43,15 @@ vi.mock("better-auth/adapters/drizzle", () => ({
 }));
 vi.mock("better-auth/next-js", () => ({ nextCookies: mocks.nextCookies }));
 vi.mock("@/lib/db", () => ({ db: mocks.db }));
+vi.mock("@/lib/rate-limit", () => ({
+  createRateLimitStorage: () => ({ consume: vi.fn() }),
+}));
+
+const DEPLOYED_HOSTS = [
+  "weather-referencer.vercel.app",
+  "weather-referencer-git-main-ryan-reshadis-projects.vercel.app",
+];
+const LOCAL_HOSTS = ["localhost:3000", "127.0.0.1:3000"];
 
 beforeEach(() => {
   vi.resetModules();
@@ -55,17 +69,21 @@ async function loadAuth() {
   return import("./auth");
 }
 
+function configOf() {
+  return mocks.betterAuth.mock.calls[0]?.[0];
+}
+
 describe("auth configuration", () => {
   it("leaves Google disabled when both credentials are missing", async () => {
     const { googleConfigured } = await loadAuth();
 
     expect(googleConfigured).toBe(false);
-    expect(mocks.betterAuth.mock.calls[0]?.[0]).toMatchObject({
+    expect(configOf()).toMatchObject({
       socialProviders: {},
       emailAndPassword: {
         enabled: true,
         requireEmailVerification: false,
-        autoSignIn: true,
+        autoSignIn: false,
         minPasswordLength: 8,
       },
     });
@@ -77,9 +95,7 @@ describe("auth configuration", () => {
     const { googleConfigured } = await loadAuth();
 
     expect(googleConfigured).toBe(false);
-    expect(mocks.betterAuth.mock.calls[0]?.[0]).toMatchObject({
-      socialProviders: {},
-    });
+    expect(configOf()).toMatchObject({ socialProviders: {} });
   });
 
   it("enables Google only when both credentials are present", async () => {
@@ -87,7 +103,7 @@ describe("auth configuration", () => {
     vi.stubEnv("GOOGLE_CLIENT_SECRET", "client-secret");
 
     const { googleConfigured } = await loadAuth();
-    const config = mocks.betterAuth.mock.calls[0]?.[0];
+    const config = configOf();
 
     expect(googleConfigured).toBe(true);
     expect(config?.socialProviders).toEqual({
@@ -105,15 +121,9 @@ describe("auth configuration", () => {
 
     try {
       await loadAuth();
-      const config = mocks.betterAuth.mock.calls[0]?.[0];
 
-      expect(config?.baseURL).toEqual({
-        allowedHosts: [
-          "localhost:3000",
-          "127.0.0.1:3000",
-          "weather-referencer.vercel.app",
-          "weather-referencer-git-main-ryan-reshadis-projects.vercel.app",
-        ],
+      expect(configOf()?.baseURL).toEqual({
+        allowedHosts: [...LOCAL_HOSTS, ...DEPLOYED_HOSTS],
         protocol: "auto",
         fallback: "http://localhost:3000",
       });
@@ -130,16 +140,9 @@ describe("auth configuration", () => {
     vi.stubEnv("BETTER_AUTH_URL", "  https://weather.test/  ");
 
     await loadAuth();
-    const config = mocks.betterAuth.mock.calls[0]?.[0];
 
-    expect(config?.baseURL).toEqual({
-      allowedHosts: [
-        "localhost:3000",
-        "127.0.0.1:3000",
-        "weather-referencer.vercel.app",
-        "weather-referencer-git-main-ryan-reshadis-projects.vercel.app",
-        "weather.test",
-      ],
+    expect(configOf()?.baseURL).toEqual({
+      allowedHosts: [...LOCAL_HOSTS, ...DEPLOYED_HOSTS, "weather.test"],
       protocol: "auto",
       fallback: "https://weather.test",
     });
@@ -149,14 +152,34 @@ describe("auth configuration", () => {
     vi.stubEnv("BETTER_AUTH_URL", "not a url");
 
     await loadAuth();
-    const config = mocks.betterAuth.mock.calls[0]?.[0];
 
-    expect(config?.baseURL?.allowedHosts).toEqual([
-      "localhost:3000",
-      "127.0.0.1:3000",
-      "weather-referencer.vercel.app",
-      "weather-referencer-git-main-ryan-reshadis-projects.vercel.app",
+    expect(configOf()?.baseURL?.allowedHosts).toEqual([
+      ...LOCAL_HOSTS,
+      ...DEPLOYED_HOSTS,
     ]);
+  });
+
+  it("does not trust loopback hosts in a production deployment", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+
+    await loadAuth();
+
+    expect(configOf()?.baseURL?.allowedHosts).toEqual([
+      ...DEPLOYED_HOSTS,
+      "weather.test",
+    ]);
+  });
+
+  it("does not reintroduce a loopback host through the production fallback", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.unstubAllEnvs();
+    vi.stubEnv("NODE_ENV", "production");
+    delete process.env.BETTER_AUTH_URL;
+
+    await loadAuth();
+
+    expect(configOf()?.baseURL?.allowedHosts).toEqual([...DEPLOYED_HOSTS]);
+    expect(configOf()?.baseURL?.fallback).toBe("http://localhost:3000");
   });
 
   it("configures the shared database adapter, cookie cache, and per-request base URL", async () => {
@@ -164,7 +187,7 @@ describe("auth configuration", () => {
     vi.stubEnv("GOOGLE_CLIENT_SECRET", "client-secret");
 
     await loadAuth();
-    const config = mocks.betterAuth.mock.calls[0]?.[0];
+    const config = configOf();
 
     expect(mocks.drizzleAdapter).toHaveBeenCalledWith(
       mocks.db,
@@ -174,27 +197,45 @@ describe("auth configuration", () => {
       emailAndPassword: {
         enabled: true,
         requireEmailVerification: false,
-        autoSignIn: true,
+        autoSignIn: false,
         minPasswordLength: 8,
       },
       account: {
-        accountLinking: { enabled: true, requireLocalEmailVerified: false },
+        accountLinking: { enabled: true, disableImplicitLinking: true },
       },
-      session: { cookieCache: { enabled: true, maxAge: 300 } },
+      session: { cookieCache: { enabled: true, maxAge: 60 } },
       baseURL: {
-        allowedHosts: [
-          "localhost:3000",
-          "127.0.0.1:3000",
-          "weather-referencer.vercel.app",
-          "weather-referencer-git-main-ryan-reshadis-projects.vercel.app",
-          "weather.test",
-        ],
+        allowedHosts: [...LOCAL_HOSTS, ...DEPLOYED_HOSTS, "weather.test"],
         protocol: "auto",
         fallback: "https://weather.test",
       },
       advanced: { trustedProxyHeaders: true },
+      rateLimit: { enabled: true },
       plugins: [{ plugin: "next-cookies" }],
     });
+    expect(config?.rateLimit?.customStorage).toHaveProperty("consume");
     expect(mocks.nextCookies).toHaveBeenCalledTimes(1);
+  });
+
+  it("never links an OAuth identity into an unverified local account", async () => {
+    vi.stubEnv("GOOGLE_CLIENT_ID", "client-id");
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", "client-secret");
+
+    await loadAuth();
+    const linking = configOf()?.account?.accountLinking;
+
+    // The pre-hijack sequence: register a victim's address with a password, then
+    // wait for them to use Google. Implicit linking must stay off, and the
+    // library's own guard (requireLocalEmailVerified, default true) must not be
+    // switched off either.
+    expect(linking?.disableImplicitLinking).toBe(true);
+    expect(linking).not.toHaveProperty("requireLocalEmailVerified");
+  });
+
+  it("does not start a session on sign-up", async () => {
+    await loadAuth();
+
+    // A session here would tell a duplicate address apart from a new one.
+    expect(configOf()?.emailAndPassword?.autoSignIn).toBe(false);
   });
 });

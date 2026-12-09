@@ -13,10 +13,12 @@ import {   afterEach,
 const mocks = vi.hoisted(() => ({
   deleteClothingItem: vi.fn(),
   createClothingItem: vi.fn(),
+  createClothingItems: vi.fn(),
   updateClothingItem: vi.fn(),
 }));
 
 vi.mock("@/lib/actions/clothing", () => mocks);
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 import type { ClothingItem } from "@/lib/clothing";
 import { WardrobeManager } from "./wardrobe-manager";
@@ -87,6 +89,16 @@ describe("WardrobeManager empty state", () => {
     fireEvent.click(screen.getByText("Add your first piece"));
 
     expect(screen.getByText("New wardrobe item")).toBeTruthy();
+  });
+
+  it("opens the folder import from the empty state", () => {
+    renderManager([]);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Import a folder of photos/ }),
+    );
+
+    expect(screen.getByText("Add a whole wardrobe")).toBeTruthy();
   });
 });
 
@@ -171,6 +183,14 @@ describe("WardrobeManager list", () => {
     fireEvent.click(screen.getByText("Cancel"));
 
     expect(screen.queryByText("New wardrobe item")).toBeNull();
+  });
+
+  it("opens the folder import from the toolbar", () => {
+    renderManager();
+
+    fireEvent.click(screen.getByRole("button", { name: /Import a folder/ }));
+
+    expect(screen.getByText("Add a whole wardrobe")).toBeTruthy();
   });
 });
 

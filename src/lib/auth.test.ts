@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+type MailCallback = (
+  data: {
+    user: { email: string; name?: string | null };
+    url: string;
+    token?: string;
+  },
+  request?: Request,
+) => Promise<void>;
+
 type AuthConfig = {
   socialProviders?: Record<string, unknown>;
   emailAndPassword?: {
@@ -7,6 +16,15 @@ type AuthConfig = {
     requireEmailVerification?: boolean;
     autoSignIn?: boolean;
     minPasswordLength?: number;
+    sendResetPassword?: MailCallback;
+    resetPasswordTokenExpiresIn?: number;
+  };
+  emailVerification?: {
+    sendVerificationEmail?: MailCallback;
+    sendOnSignUp?: boolean;
+    sendOnSignIn?: boolean;
+    autoSignInAfterVerification?: boolean;
+    expiresIn?: number;
   };
   baseURL?: {
     allowedHosts?: string[];
@@ -34,6 +52,8 @@ const mocks = vi.hoisted(() => ({
   drizzleAdapter: vi.fn(() => ({ adapter: "drizzle" })),
   nextCookies: vi.fn(() => ({ plugin: "next-cookies" })),
   db: { connection: "db" },
+  sendVerificationMail: vi.fn(),
+  sendPasswordResetMail: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -45,6 +65,10 @@ vi.mock("better-auth/next-js", () => ({ nextCookies: mocks.nextCookies }));
 vi.mock("@/lib/db", () => ({ db: mocks.db }));
 vi.mock("@/lib/rate-limit", () => ({
   createRateLimitStorage: () => ({ consume: vi.fn() }),
+}));
+vi.mock("@/lib/email/auth-mail", () => ({
+  sendVerificationMail: mocks.sendVerificationMail,
+  sendPasswordResetMail: mocks.sendPasswordResetMail,
 }));
 
 const DEPLOYED_HOSTS = [
@@ -59,6 +83,8 @@ beforeEach(() => {
   vi.stubEnv("GOOGLE_CLIENT_ID", "");
   vi.stubEnv("GOOGLE_CLIENT_SECRET", "");
   vi.stubEnv("BETTER_AUTH_URL", "https://weather.test");
+  vi.stubEnv("RESEND_API_KEY", "");
+  vi.stubEnv("EMAIL_FROM", "");
 });
 
 afterEach(() => {
@@ -237,5 +263,57 @@ describe("auth configuration", () => {
 
     // A session here would tell a duplicate address apart from a new one.
     expect(configOf()?.emailAndPassword?.autoSignIn).toBe(false);
+  });
+
+  it("keeps verification off until the mailer is configured", async () => {
+    const { emailEnabled } = await loadAuth();
+    const config = configOf();
+
+    expect(emailEnabled).toBe(false);
+    expect(config?.emailAndPassword?.requireEmailVerification).toBe(false);
+    expect(config?.emailVerification).toBeUndefined();
+    expect(config?.emailAndPassword).not.toHaveProperty("sendResetPassword");
+  });
+
+  it("turns verification and reset on when the mailer is configured", async () => {
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    vi.stubEnv("EMAIL_FROM", "no-reply@weather.test");
+
+    const { emailEnabled } = await loadAuth();
+    const config = configOf();
+
+    expect(emailEnabled).toBe(true);
+    expect(config?.emailAndPassword).toMatchObject({
+      requireEmailVerification: true,
+      resetPasswordTokenExpiresIn: 3_600,
+    });
+    expect(config?.emailVerification).toMatchObject({
+      sendOnSignUp: true,
+      sendOnSignIn: true,
+      autoSignInAfterVerification: true,
+      expiresIn: 3_600,
+    });
+
+    const user = { email: "owner@example.com", name: "Owner" };
+
+    await config?.emailVerification?.sendVerificationEmail?.({
+      user,
+      url: "https://weather.test/verify?token=t",
+      token: "t",
+    });
+    await config?.emailAndPassword?.sendResetPassword?.({
+      user,
+      url: "https://weather.test/reset?token=t",
+      token: "t",
+    });
+
+    expect(mocks.sendVerificationMail).toHaveBeenCalledWith({
+      user,
+      url: "https://weather.test/verify?token=t",
+    });
+    expect(mocks.sendPasswordResetMail).toHaveBeenCalledWith({
+      user,
+      url: "https://weather.test/reset?token=t",
+    });
   });
 });

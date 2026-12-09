@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  FolderUp,
   Pencil,
   Plus,
   Search,
@@ -13,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { ClothingFormDialog } from "@/components/wardrobe/clothing-form-dialog";
+import { WardrobeImportDialog } from "@/components/wardrobe/wardrobe-import-dialog";
 import {
   CATEGORY_LABELS,
   CLOTHING_CATEGORIES,
@@ -42,6 +44,7 @@ export function WardrobeManager({ items }: { items: ClothingItem[] }) {
   const [dialog, setDialog] = useState<{ item: ClothingItem | null } | null>(
     null,
   );
+  const [importing, setImporting] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState("");
   const [deleting, startDelete] = useTransition();
@@ -113,14 +116,24 @@ export function WardrobeManager({ items }: { items: ClothingItem[] }) {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setDialog({ item: null })}
-          className="pressable inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-ink px-5 py-3 text-sm font-semibold text-paper shadow-lift hover:bg-sky-deep"
-        >
-          <Plus aria-hidden="true" className="size-4" />
-          Add a piece
-        </button>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setImporting(true)}
+            className="pressable inline-flex items-center justify-center gap-2 rounded-full border border-line bg-paper-raised px-5 py-3 text-sm font-semibold text-ink-soft hover:border-line-strong hover:bg-paper-deep hover:text-ink"
+          >
+            <FolderUp aria-hidden="true" className="size-4" />
+            Import a folder
+          </button>
+          <button
+            type="button"
+            onClick={() => setDialog({ item: null })}
+            className="pressable inline-flex items-center justify-center gap-2 rounded-full bg-ink px-5 py-3 text-sm font-semibold text-paper shadow-lift hover:bg-sky-deep"
+          >
+            <Plus aria-hidden="true" className="size-4" />
+            Add a piece
+          </button>
+        </div>
       </div>
 
       {items.length > 0 && (
@@ -197,7 +210,10 @@ export function WardrobeManager({ items }: { items: ClothingItem[] }) {
       )}
 
       {items.length === 0 ? (
-        <EmptyWardrobe onAdd={() => setDialog({ item: null })} />
+        <EmptyWardrobe
+          onAdd={() => setDialog({ item: null })}
+          onImport={() => setImporting(true)}
+        />
       ) : filtered.length === 0 ? (
         <div className="surface-flat mt-4 p-8 text-center">
           <p className="text-lg font-semibold tracking-[-0.02em]">
@@ -247,6 +263,10 @@ export function WardrobeManager({ items }: { items: ClothingItem[] }) {
 
       {dialog && (
         <ClothingFormDialog item={dialog.item} onClose={closeDialog} />
+      )}
+
+      {importing && (
+        <WardrobeImportDialog onClose={() => setImporting(false)} />
       )}
     </div>
   );
@@ -398,7 +418,13 @@ function WardrobeCard({
   );
 }
 
-function EmptyWardrobe({ onAdd }: { onAdd: () => void }) {
+function EmptyWardrobe({
+  onAdd,
+  onImport,
+}: {
+  onAdd: () => void;
+  onImport: () => void;
+}) {
   return (
     <div className="surface mt-8 overflow-hidden">
       <div className="grid gap-8 p-6 sm:p-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
@@ -413,17 +439,27 @@ function EmptyWardrobe({ onAdd }: { onAdd: () => void }) {
             Start with the pieces you reach for most — a top, a bottom, shoes,
             and a layer for the weather. You can add the rest later.
           </p>
-          <button
-            type="button"
-            onClick={onAdd}
-            className="pressable mt-6 inline-flex items-center gap-2 rounded-full bg-ink px-5 py-3 text-sm font-semibold text-paper hover:bg-sky-deep"
-          >
-            <Plus aria-hidden="true" className="size-4" />
-            Add your first piece
-          </button>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={onAdd}
+              className="pressable inline-flex items-center gap-2 rounded-full bg-ink px-5 py-3 text-sm font-semibold text-paper hover:bg-sky-deep"
+            >
+              <Plus aria-hidden="true" className="size-4" />
+              Add your first piece
+            </button>
+            <button
+              type="button"
+              onClick={onImport}
+              className="pressable inline-flex items-center gap-2 rounded-full border border-line px-5 py-3 text-sm font-semibold text-ink-soft hover:border-line-strong hover:bg-paper-deep hover:text-ink"
+            >
+              <FolderUp aria-hidden="true" className="size-4" />
+              Import a folder of photos
+            </button>
+          </div>
           <Link
             href="/forecast"
-            className="ml-4 inline-flex items-center text-sm font-semibold text-sky-deep hover:underline"
+            className="mt-4 inline-flex items-center text-sm font-semibold text-sky-deep hover:underline"
           >
             See a forecast first
           </Link>

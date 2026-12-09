@@ -68,7 +68,7 @@ describe("AuthForm modes", () => {
 
     expect(toggle("Create account").getAttribute("aria-pressed")).toBe("true");
     expect(submitButton().textContent).toBe("Create account");
-    expect(screen.getByText(/There is no password reset yet/)).toBeTruthy();
+    expect(screen.getByText(/At least 8 characters\./)).toBeTruthy();
     expect(
       (screen.getByLabelText("Password") as HTMLInputElement).autocomplete,
     ).toBe("new-password");
@@ -333,5 +333,59 @@ describe("AuthForm pending state", () => {
     await waitFor(() => {
       expect(submitButton().textContent).toBe("Creating account…");
     });
+  });
+});
+
+describe("AuthForm with email delivery", () => {
+  it("leaves the new account locked until the inbox is verified", async () => {
+    render(createElement(AuthForm, { mailEnabled: true }));
+
+    fireEvent.click(toggle("Create account"));
+    expect(screen.getByText(/We will email a link/)).toBeTruthy();
+
+    fill("person@example.com", "password123");
+    fireEvent.click(submitButton());
+
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toContain(
+        "Check your inbox",
+      );
+    });
+
+    expect(mocks.signUpEmail).toHaveBeenCalledWith({
+      email: "person@example.com",
+      password: "password123",
+      name: "Person",
+      callbackURL: "/verify-email?next=%2Fforecast",
+    });
+    expect(mocks.signInEmail).not.toHaveBeenCalled();
+    expect(mocks.push).not.toHaveBeenCalled();
+    expect(
+      (screen.getByLabelText("Password") as HTMLInputElement).value,
+    ).toBe("");
+  });
+
+  it("offers the reset and verification links on sign in", () => {
+    render(createElement(AuthForm, { mailEnabled: true }));
+
+    expect(
+      screen
+        .getByRole("link", { name: "Forgot your password?" })
+        .getAttribute("href"),
+    ).toBe("/forgot-password?next=%2Fforecast");
+    expect(
+      screen
+        .getByRole("link", { name: "send a new link" })
+        .getAttribute("href"),
+    ).toBe("/verify-email?next=%2Fforecast");
+  });
+
+  it("keeps the reset links hidden when mail is off", () => {
+    render(createElement(AuthForm));
+
+    expect(
+      screen.queryByRole("link", { name: "Forgot your password?" }),
+    ).toBeNull();
+    expect(screen.queryByRole("link", { name: "send a new link" })).toBeNull();
   });
 });

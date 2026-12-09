@@ -249,6 +249,39 @@ describe("requestGarmentDraft timing", () => {
     });
   });
 
+  it("flags a 429 so a folder import can stop spending reads", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ error: "Too many reads." }), {
+            status: 429,
+          }),
+      ),
+    );
+
+    await expect(requestGarmentDraft(photo)).resolves.toEqual({
+      ok: false,
+      error: "Too many reads.",
+      rateLimited: true,
+    });
+  });
+
+  it("keeps the old shape for a failure that is not a 429", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ error: "Nope." }), { status: 502 }),
+      ),
+    );
+
+    const result = await requestGarmentDraft(photo);
+
+    expect(result).toEqual({ ok: false, error: "Nope." });
+    expect(result).not.toHaveProperty("rateLimited");
+  });
+
   it("clears its timer so an answered request cannot abort later", async () => {
     vi.useFakeTimers();
     const seen: (RequestInit | undefined)[] = [];

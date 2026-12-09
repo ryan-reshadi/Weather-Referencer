@@ -5,7 +5,7 @@ import { Logo } from "@/components/logo";
 import { AuthForm } from "@/components/auth-form";
 import { SignInButton } from "@/components/sign-in-button";
 import { WeatherIcon } from "@/components/weather-icon";
-import { googleConfigured } from "@/lib/auth";
+import { emailEnabled, googleConfigured } from "@/lib/auth";
 import { oauthErrorMessage } from "@/lib/oauth-errors";
 import { safeCallbackPath } from "@/lib/routing";
 import { firstParam } from "@/lib/search-params";
@@ -114,7 +114,7 @@ export default async function Home({
                   </div>
                 </>
               )}
-              <AuthForm callbackURL={callbackURL} />
+              <AuthForm callbackURL={callbackURL} mailEnabled={emailEnabled} />
             </div>
           </div>
 

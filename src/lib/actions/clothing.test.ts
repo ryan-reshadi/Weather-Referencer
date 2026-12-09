@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => {
   const insertReturning = vi.fn();
@@ -33,6 +33,7 @@ vi.mock("@/lib/db", () => ({ db: mocks.db }));
 
 import {
   createClothingItem,
+  createClothingItems,
   deleteClothingItem,
   updateClothingItem,
   type ClothingActionState,
@@ -333,6 +334,174 @@ describe("deleteClothingItem", () => {
     expect(mocks.db.delete).not.toHaveBeenCalled();
   });
 });
+describe("createClothingItems", () => {
+  beforeEach(() => {
+    // The batch tests set their own write result, so no once-queue may leak
+    // into the single-item failure tests that follow.
+    mocks.insertReturning.mockReset();
+    mocks.insertReturning.mockResolvedValue([{ id: "a" }, { id: "b" }]);
+  });
+
+  afterEach(() => {
+    mocks.insertReturning.mockReset();
+    mocks.insertReturning.mockResolvedValue([{ id: ITEM_ID }]);
+  });
+
+  const batch = [
+    {
+      name: "  Olive shell  ",
+      type: "rain-shell",
+      descriptors: ["Waterproof", "waterproof", "windproof"],
+      description: "  Packable.  ",
+    },
+    {
+      name: "Blue jeans",
+      type: "jeans",
+      descriptors: [],
+      description: "",
+    },
+  ];
+
+  it("writes a reviewed batch in one statement for the signed-in user", async () => {
+    mocks.insertReturning.mockResolvedValueOnce([{ id: "a" }, { id: "b" }]);
+
+    const state = await createClothingItems(batch);
+
+    expect(state).toEqual({
+      ok: true,
+      added: 2,
+      message: "Added 2 pieces to your wardrobe.",
+    });
+    expect(mocks.insertValues).toHaveBeenCalledWith([
+      {
+        userId: USER_ID,
+        name: "Olive shell",
+        type: "rain-shell",
+        category: "outerwear",
+        descriptors: ["waterproof", "windproof"],
+        description: "Packable.",
+      },
+      {
+        userId: USER_ID,
+        name: "Blue jeans",
+        type: "jeans",
+        category: "bottom",
+        descriptors: [],
+        description: "",
+      },
+    ]);
+    expect(mocks.revalidatePath.mock.calls).toEqual([
+      ["/wardrobe"],
+      ["/forecast"],
+    ]);
+  });
+
+  it("uses the singular for one piece", async () => {
+    mocks.insertReturning.mockResolvedValueOnce([{ id: "a" }]);
+
+    const state = await createClothingItems([batch[1]]);
+
+    expect(state).toMatchObject({
+      ok: true,
+      added: 1,
+      message: "Added 1 piece to your wardrobe.",
+    });
+  });
+
+  it("rejects the batch with the failing indexes and writes nothing", async () => {
+    const state = await createClothingItems([
+      batch[1],
+      { name: "A", type: "spacesuit", descriptors: [], description: "" },
+      { name: "Mystery", type: "other", descriptors: [], description: "" },
+    ]);
+
+    expect(state).toMatchObject({
+      ok: false,
+      invalid: [1, 2],
+      message: expect.any(String),
+    });
+    expect(mocks.db.insert).not.toHaveBeenCalled();
+  });
+
+  it("rejects an other piece because an import never picks a category", async () => {
+    mocks.insertReturning.mockResolvedValueOnce([{ id: "a" }]);
+
+    const state = await createClothingItems([
+      { name: "Mystery layer", type: "other", descriptors: [], description: "" },
+    ]);
+
+    expect(state).toMatchObject({ ok: false, invalid: [0] });
+    expect(mocks.db.insert).not.toHaveBeenCalled();
+  });
+
+  it("refuses an empty batch before writing", async () => {
+    const state = await createClothingItems([]);
+
+    expect(state).toEqual({
+      ok: false,
+      message: "Choose at least one piece to add.",
+    });
+    expect(mocks.requireSession).toHaveBeenCalledTimes(1);
+    expect(mocks.db.insert).not.toHaveBeenCalled();
+  });
+
+  it("refuses a batch past the import cap", async () => {
+    const state = await createClothingItems(
+      Array.from({ length: 21 }, (_, index) => ({
+        name: `Piece ${index}`,
+        type: "jeans",
+        descriptors: [],
+        description: "",
+      })),
+    );
+
+    expect(state).toEqual({
+      ok: false,
+      message: "Add up to 20 pieces at a time.",
+    });
+    expect(mocks.db.insert).not.toHaveBeenCalled();
+  });
+
+  it("reports a failed write instead of throwing", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    mocks.insertReturning.mockRejectedValueOnce(new Error("database down"));
+
+    try {
+      const state = await createClothingItems(batch);
+
+      expect(state).toEqual({
+        ok: false,
+        message: "Those pieces could not be added. Try again.",
+      });
+      expect(mocks.revalidatePath).not.toHaveBeenCalled();
+      expect(consoleError).toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
+  it("refuses to claim success when fewer rows came back", async () => {
+    mocks.insertReturning.mockResolvedValueOnce([{ id: "a" }]);
+
+    const state = await createClothingItems(batch);
+
+    expect(state).toEqual({
+      ok: false,
+      message: "Those pieces could not be added. Try again.",
+    });
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("does not write when the session check redirects", async () => {
+    mocks.requireSession.mockRejectedValueOnce(new Error("NEXT_REDIRECT"));
+
+    await expect(createClothingItems(batch)).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.db.insert).not.toHaveBeenCalled();
+  });
+});
+
 describe("dependency failures", () => {
   it("reports a failed create instead of throwing", async () => {
     const consoleError = vi

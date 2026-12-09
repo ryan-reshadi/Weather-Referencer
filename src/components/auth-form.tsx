@@ -1,8 +1,16 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import {
+  AUTH_ERROR_CLASS,
+  AUTH_INPUT_CLASS,
+  AUTH_LINK_CLASS,
+  AUTH_NOTE_CLASS,
+  AUTH_SUBMIT_CLASS,
+} from "@/components/auth-styles";
 import { authClient } from "@/lib/auth-client";
 import {
   authErrorMessage,
@@ -11,12 +19,6 @@ import {
   validateCredentials,
   type AuthMode,
 } from "@/lib/credentials";
-
-const INPUT_CLASS =
-  "mt-2 h-11 w-full rounded-xl border border-line bg-paper px-3.5 text-sm text-ink placeholder:text-ink-faint focus:border-line-strong focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60";
-
-const SUBMIT_CLASS =
-  "pressable inline-flex w-full items-center justify-center gap-2 rounded-full bg-ink px-4 py-3 text-sm font-semibold text-paper shadow-lift hover:bg-sky-deep disabled:cursor-not-allowed disabled:opacity-60";
 
 /**
  * Sign-up answers the same way for a new and a taken address, so a failed
@@ -30,19 +32,27 @@ const MODES: { value: AuthMode; label: string }[] = [
   { value: "signUp", label: "Create account" },
 ];
 
-export function AuthForm({ callbackURL = "/forecast" }: { callbackURL?: string }) {
+export function AuthForm({
+  callbackURL = "/forecast",
+  mailEnabled = false,
+}: {
+  callbackURL?: string;
+  mailEnabled?: boolean;
+}) {
   const router = useRouter();
   const [mode, setMode] = useState<AuthMode>("signIn");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   function switchMode(next: AuthMode) {
     if (next === mode || pending) return;
 
     setMode(next);
     setError("");
+    setNotice("");
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -67,10 +77,27 @@ export function AuthForm({ callbackURL = "/forecast" }: { callbackURL?: string }
         const created = await authClient.signUp.email({
           ...credentials,
           name: displayNameFromEmail(credentials.email),
+          ...(mailEnabled
+            ? {
+                callbackURL: `/verify-email?next=${encodeURIComponent(callbackURL)}`,
+              }
+            : {}),
         });
 
         if (created.error) {
           setError(authErrorMessage(created.error, mode));
+          setPending(false);
+          return;
+        }
+
+        // With a mailer the account stays locked until the inbox is proved.
+        // The same reply is shown for a taken address, so it cannot say whether
+        // an account was created.
+        if (mailEnabled) {
+          setNotice(
+            `Check your inbox. If this is a new account, we sent a verification link to ${credentials.email}. Open it to finish, then sign in.`,
+          );
+          setPassword("");
           setPending(false);
           return;
         }
@@ -163,7 +190,7 @@ export function AuthForm({ callbackURL = "/forecast" }: { callbackURL?: string }
           onChange={(event) => setEmail(event.target.value)}
           disabled={pending}
           placeholder="you@example.com"
-          className={INPUT_CLASS}
+          className={AUTH_INPUT_CLASS}
         />
 
         <label
@@ -182,31 +209,66 @@ export function AuthForm({ callbackURL = "/forecast" }: { callbackURL?: string }
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           disabled={pending}
-          className={INPUT_CLASS}
+          className={AUTH_INPUT_CLASS}
         />
 
         <button
           type="submit"
           disabled={pending}
           aria-busy={pending}
-          className={`${SUBMIT_CLASS} mt-5`}
+          className={`${AUTH_SUBMIT_CLASS} mt-5`}
         >
           {pending && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}
           {pending ? submittingLabel : idleLabel}
         </button>
       </form>
 
+      {notice && (
+        <p
+          role="status"
+          className="mt-4 rounded-xl border border-line bg-paper-deep px-3.5 py-3 text-xs leading-5 text-ink-soft"
+        >
+          {notice}
+        </p>
+      )}
+
       {error && (
-        <p role="alert" className="mt-3 text-xs leading-5 text-danger">
+        <p role="alert" className={AUTH_ERROR_CLASS}>
           {error}
         </p>
       )}
 
-      <p className="mt-3 text-[0.7rem] leading-5 text-ink-faint">
+      {mode === "signIn" && mailEnabled && (
+        <p className="mt-3 text-right">
+          <Link
+            href={`/forgot-password?next=${encodeURIComponent(callbackURL)}`}
+            className={AUTH_LINK_CLASS}
+          >
+            Forgot your password?
+          </Link>
+        </p>
+      )}
+
+      <p className={AUTH_NOTE_CLASS}>
         {mode === "signUp"
-          ? `At least ${MIN_PASSWORD_LENGTH} characters. There is no password reset yet, so keep it somewhere safe.`
+          ? `At least ${MIN_PASSWORD_LENGTH} characters.${
+              mailEnabled ? " We will email a link to verify the address." : ""
+            }`
           : "New here? Choose Create account above."}
       </p>
+
+      {mode === "signIn" && mailEnabled && (
+        <p className={AUTH_NOTE_CLASS}>
+          Not verified yet? Check your inbox, or{" "}
+          <Link
+            href={`/verify-email?next=${encodeURIComponent(callbackURL)}`}
+            className={AUTH_LINK_CLASS}
+          >
+            send a new link
+          </Link>
+          .
+        </p>
+      )}
     </div>
   );
 }

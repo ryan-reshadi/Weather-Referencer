@@ -5,6 +5,11 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { db } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
+import {
+  sendPasswordResetMail,
+  sendVerificationMail,
+} from "@/lib/email/auth-mail";
+import { mailConfigured } from "@/lib/email/send";
 import { createRateLimitStorage } from "@/lib/rate-limit";
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
@@ -57,6 +62,35 @@ const trustedFallbackHost =
 
 export const googleConfigured = Boolean(googleClientId && googleClientSecret);
 
+/**
+ * Email delivery is configured only when a provider key and a sender address
+ * are both present. The same flag turns verification and password reset on, so
+ * a deploy without the mailer cannot lock new accounts out.
+ */
+export const emailEnabled = mailConfigured;
+
+type MailUser = { email: string; name?: string | null };
+
+const deliverVerificationEmail = async ({
+  user,
+  url,
+}: {
+  user: MailUser;
+  url: string;
+}) => {
+  await sendVerificationMail({ user, url });
+};
+
+const deliverPasswordResetEmail = async ({
+  user,
+  url,
+}: {
+  user: MailUser;
+  url: string;
+}) => {
+  await sendPasswordResetMail({ user, url });
+};
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "pg",
@@ -73,17 +107,22 @@ export const auth = betterAuth({
       : {},
   emailAndPassword: {
     enabled: true,
-    // No mailer is configured, so a verification requirement would lock every
-    // new account out. Implicit linking being off below is what stops a
-    // pre-registered address from capturing a later Google sign-in.
-    requireEmailVerification: false,
-    // A taken address now gets the same reply as a new one instead of a 422,
-    // and sign-up no longer hands out a session; the form signs in afterwards.
-    // This removes the direct oracle, not the whole class: a scripted caller can
-    // still compare its own follow-up sign-in. Email verification is the only
-    // full fix and needs a mailer this deployment does not have.
+    // Verification is on only when a mailer is configured, so a deploy without
+    // the key cannot lock every new account out. Until an address proves it can
+    // receive mail, it cannot sign in, which also ends password squatting.
+    requireEmailVerification: emailEnabled,
+    // A taken address gets the same reply as a new one instead of a 422, and
+    // sign-up no longer hands out a session. The auth route also rewrites an
+    // unverified sign-in to the ordinary wrong-password reply, so neither path
+    // names a registered address.
     autoSignIn: false,
     minPasswordLength: 8,
+    ...(emailEnabled
+      ? {
+          sendResetPassword: deliverPasswordResetEmail,
+          resetPasswordTokenExpiresIn: 60 * 60,
+        }
+      : {}),
   },
   account: {
     accountLinking: {
@@ -103,6 +142,19 @@ export const auth = betterAuth({
       maxAge: 60,
     },
   },
+  ...(emailEnabled
+    ? {
+        emailVerification: {
+          sendVerificationEmail: deliverVerificationEmail,
+          // Sign-up always sends the link, and a correct password on an
+          // unverified account sends a fresh one before the sign-in is refused.
+          sendOnSignUp: true,
+          sendOnSignIn: true,
+          autoSignInAfterVerification: true,
+          expiresIn: 60 * 60,
+        },
+      }
+    : {}),
   rateLimit: {
     // Shared across serverless instances instead of one in-memory map per
     // lambda, where every cold start reset the budget.

@@ -44,3 +44,8 @@ next-env.d.ts
 
 .vercel
 .env*
+
+
+# cull skill scratch folders
+/.cull-temp/
+/.cull-tmp/

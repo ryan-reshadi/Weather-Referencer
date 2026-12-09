@@ -14,14 +14,20 @@ const mocks = vi.hoisted(() => ({
     throw new Error("NEXT_REDIRECT");
   }),
   googleConfigured: { value: false },
+  emailEnabled: { value: false },
   signIn: vi.fn<(props: SignInProps) => string>(() => "signin"),
-  authForm: vi.fn<(props: { callbackURL?: string }) => string>(() => "authform"),
+  authForm: vi.fn<(props: { callbackURL?: string; mailEnabled?: boolean }) => string>(
+    () => "authform",
+  ),
 }));
 
 vi.mock("@/lib/session", () => ({ getSession: mocks.getSession }));
 vi.mock("@/lib/auth", () => ({
   get googleConfigured() {
     return mocks.googleConfigured.value;
+  },
+  get emailEnabled() {
+    return mocks.emailEnabled.value;
   },
 }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
@@ -38,6 +44,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.getSession.mockResolvedValue(null);
   mocks.googleConfigured.value = false;
+  mocks.emailEnabled.value = false;
 });
 
 async function renderHome(params: Record<string, string> = {}) {
@@ -56,6 +63,18 @@ describe("Home", () => {
     expect(mocks.authForm).toHaveBeenCalledTimes(1);
     expect(mocks.authForm.mock.calls[0]?.[0]).toEqual({
       callbackURL: "/forecast",
+      mailEnabled: false,
+    });
+  });
+
+  it("turns the form's mail features on when email delivery is configured", async () => {
+    mocks.emailEnabled.value = true;
+
+    await renderHome();
+
+    expect(mocks.authForm.mock.calls[0]?.[0]).toEqual({
+      callbackURL: "/forecast",
+      mailEnabled: true,
     });
   });
 
@@ -86,6 +105,7 @@ describe("Home", () => {
 
     expect(mocks.authForm.mock.calls[0]?.[0]).toEqual({
       callbackURL: "/wardrobe?tab=all",
+      mailEnabled: false,
     });
     expect(mocks.signIn.mock.calls[0]?.[0]).toMatchObject({
       callbackURL: "/wardrobe?tab=all",
@@ -97,6 +117,7 @@ describe("Home", () => {
 
     expect(mocks.authForm.mock.calls[0]?.[0]).toEqual({
       callbackURL: "/forecast",
+      mailEnabled: false,
     });
   });
 

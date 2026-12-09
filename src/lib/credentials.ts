@@ -13,13 +13,7 @@ export type AuthError = {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function validateCredentials({
-  email,
-  password,
-}: {
-  email: string;
-  password: string;
-}): CredentialIssue | null {
+export function validateEmail(email: string): CredentialIssue | null {
   const trimmed = email.trim();
 
   if (!trimmed) {
@@ -30,6 +24,10 @@ export function validateCredentials({
     return { field: "email", message: "That email address does not look right." };
   }
 
+  return null;
+}
+
+export function validatePassword(password: string): CredentialIssue | null {
   if (!password) {
     return { field: "password", message: "Enter your password." };
   }
@@ -42,6 +40,16 @@ export function validateCredentials({
   }
 
   return null;
+}
+
+export function validateCredentials({
+  email,
+  password,
+}: {
+  email: string;
+  password: string;
+}): CredentialIssue | null {
+  return validateEmail(email) ?? validatePassword(password);
 }
 
 /** Turns an email local part into the display name Better Auth requires. */

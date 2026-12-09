@@ -7,7 +7,8 @@ export type PreparedPhoto = {
 
 export type PhotoResult =
   | { ok: true; draft: GarmentDraft }
-  | { ok: false; error: string };
+  /** `rateLimited` lets a batch stop spending reads once the day's quota is gone. */
+  | { ok: false; error: string; rateLimited?: boolean };
 
 export const PHOTO_UNREADABLE =
   "We couldn't read that photo. Add this piece by hand.";
@@ -135,7 +136,13 @@ export async function requestGarmentDraft(
   const payload = await response.json().catch(() => null);
 
   if (!response.ok) {
-    return { ok: false, error: readError(payload) ?? PHOTO_UNREADABLE };
+    const error = readError(payload) ?? PHOTO_UNREADABLE;
+
+    // Only a 429 carries the flag, so every other failure keeps the shape it
+    // always had.
+    return response.status === 429
+      ? { ok: false, error, rateLimited: true }
+      : { ok: false, error };
   }
 
   const draft = readDraft(payload);

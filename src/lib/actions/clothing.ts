@@ -11,7 +11,7 @@ import {
   type ClothingCategory,
 } from "@/lib/clothing";
 import { db } from "@/lib/db";
-import { clothingItems } from "@/lib/db/schema";
+import { clothingItems, type NewClothingItemRow } from "@/lib/db/schema";
 import { requireSession } from "@/lib/session";
 
 export type ClothingActionState = {
@@ -25,6 +25,30 @@ const ITEM_NOT_FOUND = "That wardrobe item could not be found.";
 const DELETE_FAILED = "That item could not be removed. Try again.";
 /** Reuses the wording the app's error page already shows for an unexpected failure. */
 const SAVE_FAILED = "Something went sideways.";
+
+/** One folder import can never need more photo reads than a day allows. */
+const MAX_IMPORT_ENTRIES = 20;
+
+const IMPORT_EMPTY = "Choose at least one piece to add.";
+const IMPORT_LIMIT = `Add up to ${MAX_IMPORT_ENTRIES} pieces at a time.`;
+const IMPORT_INVALID = "Some pieces need a name or a type. Check the highlighted photos.";
+const IMPORT_FAILED = "Those pieces could not be added. Try again.";
+
+export type WardrobeImportEntry = {
+  name: string;
+  type: string;
+  descriptors: string[];
+  description: string;
+};
+
+export type WardrobeImportState = {
+  ok: boolean;
+  message?: string;
+  /** How many rows were written. */
+  added?: number;
+  /** Indexes into the submitted batch that failed validation. */
+  invalid?: number[];
+};
 
 function notFound(): ClothingActionState {
   return { ok: false, message: ITEM_NOT_FOUND };
@@ -167,6 +191,91 @@ export async function updateClothingItem(
   revalidateWardrobe();
 
   return { ok: true, message: "Wardrobe item updated.", itemId: updated.id };
+}
+
+/**
+ * Writes a reviewed folder import in one statement. Every entry is checked
+ * against the same schema as the single form, and one bad entry rejects the
+ * batch with its index instead of saving a partly wrong wardrobe.
+ */
+export async function createClothingItems(
+  entries: WardrobeImportEntry[],
+): Promise<WardrobeImportState> {
+  const session = await requireSession();
+
+  if (!Array.isArray(entries) || entries.length === 0) {
+    return { ok: false, message: IMPORT_EMPTY };
+  }
+
+  if (entries.length > MAX_IMPORT_ENTRIES) {
+    return { ok: false, message: IMPORT_LIMIT };
+  }
+
+  const rows: NewClothingItemRow[] = [];
+  const invalid: number[] = [];
+
+  entries.forEach((entry, index) => {
+    const value = (entry ?? {}) as Partial<WardrobeImportEntry>;
+    const parsed = clothingItemInputSchema.safeParse({
+      name: typeof value.name === "string" ? value.name : "",
+      type: typeof value.type === "string" ? value.type : "",
+      descriptors: Array.isArray(value.descriptors) ? value.descriptors : [],
+      description:
+        typeof value.description === "string" ? value.description : "",
+    });
+
+    if (!parsed.success) {
+      invalid.push(index);
+      return;
+    }
+
+    const category = resolveCategory(
+      parsed.data.type,
+      parsed.data.category as ClothingCategory | undefined,
+    );
+
+    if (!category) {
+      invalid.push(index);
+      return;
+    }
+
+    rows.push({
+      userId: session.user.id,
+      name: parsed.data.name,
+      type: parsed.data.type,
+      category,
+      descriptors: normalizeDescriptors(parsed.data.descriptors),
+      description: parsed.data.description,
+    });
+  });
+
+  if (invalid.length > 0) {
+    return { ok: false, message: IMPORT_INVALID, invalid };
+  }
+
+  let inserted: { id: string }[];
+
+  try {
+    inserted = await db
+      .insert(clothingItems)
+      .values(rows)
+      .returning({ id: clothingItems.id });
+  } catch (error) {
+    console.error("Wardrobe items could not be created", error);
+    return { ok: false, message: IMPORT_FAILED };
+  }
+
+  // A short return means the write did not land as one batch. Say so instead
+  // of telling the person that everything is in.
+  if (inserted.length !== rows.length) return { ok: false, message: IMPORT_FAILED };
+
+  revalidateWardrobe();
+
+  return {
+    ok: true,
+    added: inserted.length,
+    message: `Added ${inserted.length} ${inserted.length === 1 ? "piece" : "pieces"} to your wardrobe.`,
+  };
 }
 
 export async function deleteClothingItem(id: string): Promise<ClothingActionState> {

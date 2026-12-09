@@ -142,6 +142,11 @@ export const auth = betterAuth({
       maxAge: 60,
     },
   },
+  onAPIError: {
+    // A failure or a dismissed consent screen returns to `/?error=<code>`, where
+    // the landing page explains it. This keeps development and production alike.
+    errorURL: "/",
+  },
   ...(emailEnabled
     ? {
         emailVerification: {

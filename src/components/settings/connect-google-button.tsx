@@ -35,6 +35,9 @@ export function ConnectGoogleButton({ linked }: { linked: boolean }) {
       const result = await authClient.linkSocial({
         provider: "google",
         callbackURL: "/settings",
+        // A failure at Google's consent screen comes back to this page, which
+        // shows the reason instead of dropping the visitor on the forecast.
+        errorCallbackURL: "/settings",
       });
 
       // On success the client follows the provider URL and this page is

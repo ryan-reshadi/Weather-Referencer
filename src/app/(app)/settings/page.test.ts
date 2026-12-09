@@ -43,6 +43,10 @@ vi.mock("@/components/settings/connect-google-button", () => ({
 
 import SettingsPage from "./page";
 
+function renderPage(params: Record<string, string | string[]> = {}) {
+  return SettingsPage({ searchParams: Promise.resolve(params) });
+}
+
 function checkedValue(html: string) {
   for (const value of ["c", "f"]) {
     const input = html.match(
@@ -66,7 +70,7 @@ beforeEach(() => {
 
 describe("SettingsPage", () => {
   it("defaults to Celsius when no preference is saved", async () => {
-    const html = renderToStaticMarkup(await SettingsPage());
+    const html = renderToStaticMarkup(await renderPage());
 
     expect(checkedValue(html)).toBe("c");
     expect(html).toContain("Default temperature unit");
@@ -76,7 +80,7 @@ describe("SettingsPage", () => {
   it("marks the saved Fahrenheit preference as checked", async () => {
     mocks.getCookie.mockReturnValue({ value: "f" });
 
-    const html = renderToStaticMarkup(await SettingsPage());
+    const html = renderToStaticMarkup(await renderPage());
 
     expect(mocks.getCookie).toHaveBeenCalledWith("temperature-unit");
     expect(checkedValue(html)).toBe("f");
@@ -85,19 +89,19 @@ describe("SettingsPage", () => {
   it("ignores an unknown saved value", async () => {
     mocks.getCookie.mockReturnValue({ value: "kelvin" });
 
-    expect(checkedValue(renderToStaticMarkup(await SettingsPage()))).toBe("c");
+    expect(checkedValue(renderToStaticMarkup(await renderPage()))).toBe("c");
   });
 
   it("does not read preferences without a session", async () => {
     mocks.requireSession.mockRejectedValueOnce(new Error("NEXT_REDIRECT"));
 
-    await expect(SettingsPage()).rejects.toThrow("NEXT_REDIRECT");
+    await expect(renderPage()).rejects.toThrow("NEXT_REDIRECT");
     expect(mocks.getCookie).not.toHaveBeenCalled();
     expect(mocks.getSavedLocations).not.toHaveBeenCalled();
   });
 
   it("invites the user to save a place when none are stored", async () => {
-    const html = renderToStaticMarkup(await SettingsPage());
+    const html = renderToStaticMarkup(await renderPage());
 
     expect(mocks.getSavedLocations).toHaveBeenCalledWith("user-1");
     expect(html).toContain(
@@ -118,7 +122,7 @@ describe("SettingsPage", () => {
     ];
     mocks.getSavedLocations.mockResolvedValue(locations);
 
-    const html = renderToStaticMarkup(await SettingsPage());
+    const html = renderToStaticMarkup(await renderPage());
 
     expect(html).toContain("saved-list");
     expect(html).toContain("1 of 12");
@@ -127,7 +131,7 @@ describe("SettingsPage", () => {
   });
 
   it("offers no Google section when the provider is not configured", async () => {
-    const html = renderToStaticMarkup(await SettingsPage());
+    const html = renderToStaticMarkup(await renderPage());
 
     expect(html).not.toContain("connect-google");
     expect(html).not.toContain("Google sign-in");
@@ -138,7 +142,7 @@ describe("SettingsPage", () => {
     mocks.googleConfigured.value = true;
     mocks.getLinkedProviderIds.mockResolvedValue(["credential"]);
 
-    const html = renderToStaticMarkup(await SettingsPage());
+    const html = renderToStaticMarkup(await renderPage());
 
     expect(html).toContain("Google sign-in");
     expect(html).toContain("connect-google");
@@ -149,7 +153,7 @@ describe("SettingsPage", () => {
     mocks.googleConfigured.value = true;
     mocks.getLinkedProviderIds.mockResolvedValue(["credential", "google"]);
 
-    const html = renderToStaticMarkup(await SettingsPage());
+    const html = renderToStaticMarkup(await renderPage());
 
     expect(html).toContain("connect-google");
     expect(mocks.connectGoogle.mock.calls[0]?.[0]).toEqual({ linked: true });
@@ -159,9 +163,30 @@ describe("SettingsPage", () => {
     mocks.googleConfigured.value = true;
     mocks.getLinkedProviderIds.mockResolvedValueOnce([]);
 
-    const html = renderToStaticMarkup(await SettingsPage());
+    const html = renderToStaticMarkup(await renderPage());
 
     expect(html).toContain("connect-google");
     expect(mocks.connectGoogle.mock.calls[0]?.[0]).toEqual({ linked: false });
+  });
+
+  it("explains a failed Google connection on the page that started it", async () => {
+    mocks.googleConfigured.value = true;
+    mocks.getLinkedProviderIds.mockResolvedValue(["credential"]);
+
+    const html = renderToStaticMarkup(
+      await renderPage({ error: "account_already_linked_to_different_user" }),
+    );
+
+    expect(html).toContain(
+      "already connected to a different Weather Referencer account",
+    );
+  });
+
+  it("keeps an unknown error code quiet when no error arrived", async () => {
+    mocks.googleConfigured.value = true;
+
+    const html = renderToStaticMarkup(await renderPage());
+
+    expect(html).not.toContain('role="alert"');
   });
 });

@@ -1,8 +1,8 @@
 /**
  * Better Auth reports a failed OAuth round-trip by redirecting to
- * `/?error=<code>` (its `/api/auth/error` page does that in production). These
- * codes are terse and some are cryptic, so the landing page turns them into a
- * sentence a visitor can act on.
+ * `/?error=<code>` (`onAPIError.errorURL` in the auth config sends it there in
+ * every environment). These codes are terse and some are cryptic, so the
+ * landing page turns them into a sentence a visitor can act on.
  */
 const MESSAGES: Record<string, string> = {
   access_denied: "Google sign-in was cancelled. Nothing changed on your account.",

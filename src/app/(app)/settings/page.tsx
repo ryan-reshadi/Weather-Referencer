@@ -7,20 +7,29 @@ import { setTemperatureUnit } from "@/lib/actions/preferences";
 import { googleConfigured } from "@/lib/auth";
 import { getLinkedProviderIds } from "@/lib/data/accounts";
 import { getSavedLocations } from "@/lib/data/saved-locations";
+import { oauthErrorMessage } from "@/lib/oauth-errors";
 import {
   parseTemperatureUnit,
   TEMPERATURE_UNIT_COOKIE,
   TEMPERATURE_UNITS,
 } from "@/lib/preferences";
 import { SAVED_LOCATION_LIMIT } from "@/lib/saved-locations";
+import { firstParam } from "@/lib/search-params";
 import { requireSession } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "Settings",
 };
 
-export default async function SettingsPage() {
+type SearchParams = { error?: string | string[] };
+
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
   const session = await requireSession();
+  const oauthError = oauthErrorMessage(firstParam((await searchParams).error));
 
   const unit = parseTemperatureUnit(
     (await cookies()).get(TEMPERATURE_UNIT_COOKIE)?.value,
@@ -95,6 +104,15 @@ export default async function SettingsPage() {
             Connect Google so you can sign in to this account with one click.
             Signing in with Google never joins an account automatically.
           </p>
+
+          {oauthError && (
+            <p
+              role="alert"
+              className="mt-4 rounded-xl border border-danger/30 bg-danger/5 px-3.5 py-3 text-xs leading-5 text-danger"
+            >
+              {oauthError}
+            </p>
+          )}
 
           <div className="mt-4 border-t border-line pt-4">
             <ConnectGoogleButton linked={googleLinked} />

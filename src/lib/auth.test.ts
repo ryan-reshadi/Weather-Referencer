@@ -38,6 +38,7 @@ type AuthConfig = {
       requireLocalEmailVerified?: boolean;
     };
   };
+  onAPIError?: { errorURL?: string };
   advanced?: { trustedProxyHeaders?: boolean };
   session?: { cookieCache?: { enabled?: boolean; maxAge?: number } };
   rateLimit?: {
@@ -230,6 +231,7 @@ describe("auth configuration", () => {
         accountLinking: { enabled: true, disableImplicitLinking: true },
       },
       session: { cookieCache: { enabled: true, maxAge: 60 } },
+      onAPIError: { errorURL: "/" },
       baseURL: {
         allowedHosts: [...LOCAL_HOSTS, ...DEPLOYED_HOSTS, "weather.test"],
         protocol: "auto",

@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { SavedLocationsList } from "@/components/saved-locations/saved-locations-list";
+import { ConnectGoogleButton } from "@/components/settings/connect-google-button";
 import { SettingsSubmitButton } from "@/components/settings/settings-submit-button";
 import { setTemperatureUnit } from "@/lib/actions/preferences";
+import { googleConfigured } from "@/lib/auth";
+import { getLinkedProviderIds } from "@/lib/data/accounts";
 import { getSavedLocations } from "@/lib/data/saved-locations";
 import {
   parseTemperatureUnit,
@@ -23,6 +26,9 @@ export default async function SettingsPage() {
     (await cookies()).get(TEMPERATURE_UNIT_COOKIE)?.value,
   );
   const savedLocations = await getSavedLocations(session.user.id);
+  const googleLinked = googleConfigured
+    ? (await getLinkedProviderIds()).includes("google")
+    : false;
 
   return (
     <div className="fade-up">
@@ -79,6 +85,22 @@ export default async function SettingsPage() {
           <SettingsSubmitButton />
         </div>
       </form>
+
+      {googleConfigured && (
+        <section className="surface mt-6 max-w-2xl p-5 sm:p-7">
+          <h2 className="text-lg font-semibold tracking-[-0.025em]">
+            Google sign-in
+          </h2>
+          <p className="mt-1.5 max-w-lg text-sm leading-6 text-ink-soft">
+            Connect Google so you can sign in to this account with one click.
+            Signing in with Google never joins an account automatically.
+          </p>
+
+          <div className="mt-4 border-t border-line pt-4">
+            <ConnectGoogleButton linked={googleLinked} />
+          </div>
+        </section>
+      )}
 
       <section
         id="saved-locations"

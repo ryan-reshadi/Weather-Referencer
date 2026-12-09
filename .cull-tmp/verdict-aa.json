@@ -1,0 +1,12 @@
+{
+ "t1": {"winner": "tie", "evidence": "Fix these ten axes before you draw anything"},
+ "t2": {"winner": "tie", "evidence": "Use one record per asset and derive the sheet from it"},
+ "t3": {"winner": "tie", "evidence": "Nearest downscale to the true grid"},
+ "t4": {"winner": "tie", "evidence": "Decide the neighbour rules first, then draw the family"},
+ "t5": {"winner": "tie", "evidence": "Re-slice every frame onto one 64x64 canvas"},
+ "t6": {"winner": "tie", "evidence": "Build the palette by material, not by picture"},
+ "t7": {"winner": "tie", "evidence": "Filtering is a project setting, not a per-texture import option"},
+ "t8": {"winner": "tie", "evidence": "The checkerboard is painted pixels"},
+ "t9": {"winner": "tie", "evidence": "Four frames is the right count for a 16x16 character"},
+ "t10": {"winner": "tie", "evidence": "Batch generation is fine; shipping unchecked is not"}
+}

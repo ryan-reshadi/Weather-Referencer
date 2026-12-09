@@ -210,6 +210,79 @@ describe("WardrobeImportDialog review", () => {
     ).toBe("false");
   });
 
+  it("opens the next piece at the top with an empty tag field", async () => {
+    mocks.requestGarmentDraft
+      .mockResolvedValueOnce(draft("Olive rain shell", "rain-shell"))
+      .mockResolvedValueOnce(draft("Navy coat", "coat"));
+
+    renderDialog();
+    pick([photo("shell.jpg"), photo("coat.jpg")]);
+
+    await waitFor(() => {
+      expect(screen.getByText("2 of 2 read")).toBeTruthy();
+    });
+
+    fireEvent.change(screen.getByLabelText("Custom tag"), {
+      target: { value: "Corduroy" },
+    });
+
+    const scrollArea = document.querySelector(
+      "dialog .overflow-y-auto",
+    ) as HTMLElement | null;
+    const pane = document.querySelector(
+      '[class*="sm:p-5"]',
+    ) as HTMLElement | null;
+    expect(scrollArea).toBeTruthy();
+    expect(pane).toBeTruthy();
+    if (scrollArea) scrollArea.scrollTop = 480;
+    if (pane) pane.scrollTop = 240;
+
+    fireEvent.click(screen.getByRole("button", { name: "Looks right" }));
+
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe(
+      "Navy coat",
+    );
+    expect(scrollArea?.scrollTop).toBe(0);
+    expect(pane?.scrollTop).toBe(0);
+    expect((screen.getByLabelText("Custom tag") as HTMLInputElement).value).toBe(
+      "",
+    );
+  });
+
+  it("drops the last piece's tag state when the name check jumps", async () => {
+    mocks.requestGarmentDraft
+      .mockResolvedValueOnce(draft("Olive rain shell", "rain-shell"))
+      .mockResolvedValueOnce(draft("Navy coat", "coat"));
+
+    renderDialog();
+    pick([photo("shell.jpg"), photo("coat.jpg")]);
+
+    await waitFor(() => {
+      expect(screen.getByText("2 of 2 read")).toBeTruthy();
+    });
+
+    // Blank the second name, then go back and start a tag on the first piece.
+    fireEvent.change(screen.getByLabelText("Name"), {
+      target: { value: "" },
+    });
+    const thumbnails = document.querySelectorAll("dialog aside button");
+    expect(thumbnails.length).toBe(2);
+    fireEvent.click(thumbnails[0]);
+    fireEvent.change(screen.getByLabelText("Custom tag"), {
+      target: { value: "Corduroy" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Add 2 pieces" }));
+
+    expect(
+      screen.getByText("Give every piece a name before adding them."),
+    ).toBeTruthy();
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("Custom tag") as HTMLInputElement).value).toBe(
+      "",
+    );
+  });
+
   it("adds every read piece with the edits that were made", async () => {
     mocks.requestGarmentDraft
       .mockResolvedValueOnce(draft("Olive rain shell", "rain-shell"))

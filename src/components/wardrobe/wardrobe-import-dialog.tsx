@@ -87,6 +87,8 @@ function statusLine(item: ImportItem) {
 
 export function WardrobeImportDialog({ onClose }: { onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const reviewScrollRef = useRef<HTMLDivElement>(null);
+  const paneScrollRef = useRef<HTMLDivElement>(null);
   const filesRef = useRef(new Map<string, File>());
   const previewsRef = useRef(new Set<string>());
   const nextKeyRef = useRef(0);
@@ -139,6 +141,33 @@ export function WardrobeImportDialog({ onClose }: { onClose: () => void }) {
     items.find((item) => item.status === "ready") ??
     items[0] ??
     null;
+
+  const selectedId = selected?.key ?? null;
+
+  // A new piece starts at its photo, not at the last piece's scroll depth.
+  useEffect(() => {
+    if (phase !== "review") return;
+
+    // Both panes are scroll containers, and only one of them scrolls at a
+    // given width. Resetting the unused one costs nothing.
+    if (reviewScrollRef.current) reviewScrollRef.current.scrollTop = 0;
+    if (paneScrollRef.current) paneScrollRef.current.scrollTop = 0;
+
+    // A phone shows about one and a half cards, so the strip must follow the
+    // piece that "Looks right" moved to.
+    const active = reviewScrollRef.current?.querySelector<HTMLElement>(
+      'aside [aria-current="true"]',
+    );
+    active?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [phase, selectedId]);
+
+  function selectItem(key: string | null) {
+    setSelectedKey(key);
+    setTagError("");
+    setCustomTag("");
+    setSaveError("");
+    setAskUnchecked(false);
+  }
 
   function startImport(list: readonly File[] | null) {
     if (!list || runningRef.current) return;
@@ -360,7 +389,7 @@ export function WardrobeImportDialog({ onClose }: { onClose: () => void }) {
     if (!checked) return;
 
     const next = nextUncheckedIndex(items, index);
-    if (next >= 0) setSelectedKey(items[next].key);
+    if (next >= 0) selectItem(items[next].key);
   }
 
   function removeItem(key: string) {
@@ -369,13 +398,8 @@ export function WardrobeImportDialog({ onClose }: { onClose: () => void }) {
 
     filesRef.current.delete(key);
     setItems(remaining);
-    setSelectedKey(
-      remaining[Math.min(index, remaining.length - 1)]?.key ?? null,
-    );
-    setTagError("");
-    setCustomTag("");
+    selectItem(remaining[Math.min(index, remaining.length - 1)]?.key ?? null);
     setAskUnchecked(false);
-    setSaveError("");
   }
 
   function resetImport() {
@@ -399,7 +423,9 @@ export function WardrobeImportDialog({ onClose }: { onClose: () => void }) {
     const unnamed = ready.find((item) => !item.draft?.name.trim());
 
     if (unnamed) {
-      setSelectedKey(unnamed.key);
+      // Select first: the helper clears the last piece's tag state, and this
+      // message must stay.
+      selectItem(unnamed.key);
       setSaveError("Give every piece a name before adding them.");
       return;
     }
@@ -433,13 +459,13 @@ export function WardrobeImportDialog({ onClose }: { onClose: () => void }) {
       const result = await createClothingItems(entries);
 
       if (!result.ok) {
-        setSaveError(result.message ?? IMPORT_FAILED);
-
         const failedKey = (result.invalid ?? [])
           .map((index) => ready[index]?.key)
           .find((key): key is string => Boolean(key));
 
-        if (failedKey) setSelectedKey(failedKey);
+        // Select first: that helper clears old messages, and this one must stay.
+        if (failedKey) selectItem(failedKey);
+        setSaveError(result.message ?? IMPORT_FAILED);
         return;
       }
 
@@ -970,7 +996,10 @@ export function WardrobeImportDialog({ onClose }: { onClose: () => void }) {
 
     return (
       <>
-        <div className="min-h-0 flex-1 overflow-y-auto lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:overflow-hidden">
+        <div
+          ref={reviewScrollRef}
+          className="min-h-0 flex-1 overflow-y-auto lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:overflow-hidden"
+        >
           <aside
             aria-label={`${items.length} photos in this import`}
             className="flex gap-2 overflow-x-auto border-b border-line p-3 lg:flex-col lg:overflow-y-auto lg:border-b-0 lg:border-r"
@@ -982,12 +1011,7 @@ export function WardrobeImportDialog({ onClose }: { onClose: () => void }) {
                 <button
                   key={item.key}
                   type="button"
-                  onClick={() => {
-                    setSelectedKey(item.key);
-                    setTagError("");
-                    setCustomTag("");
-                    setSaveError("");
-                  }}
+                  onClick={() => selectItem(item.key)}
                   aria-current={active ? "true" : undefined}
                   className={`flex w-44 shrink-0 items-center gap-2 rounded-xl border p-2 text-left lg:w-full ${
                     active
@@ -1030,7 +1054,10 @@ export function WardrobeImportDialog({ onClose }: { onClose: () => void }) {
             })}
           </aside>
 
-          <div className="p-4 sm:p-5 lg:min-h-0 lg:overflow-y-auto">
+          <div
+            ref={paneScrollRef}
+            className="p-4 sm:p-5 lg:min-h-0 lg:overflow-y-auto"
+          >
             {notice && <NoticeBox notice={notice} />}
             {!selected
               ? renderEmptyReview()

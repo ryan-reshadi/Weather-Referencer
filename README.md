@@ -14,6 +14,7 @@ Search a place, review the forecast, and get up to three ranked outfits per day.
 ## Features
 
 - Email and password sign-in with an optional Google button; every wardrobe row is scoped to the signed-in user.
+- Optional email verification and password reset when Resend is configured.
 - Five-day forecast with actual and feels-like temperatures, rain chance and amount, humidity, wind, and UV.
 - Location search by city, town, or full street address, with keyboard navigation; the selected place is stored in the URL.
 - Saved locations per account: save the place you are viewing, jump back to it from the account menu, and manage the list in settings.
@@ -51,6 +52,8 @@ Email and password sign-in works without any third-party account, so the app is 
 | `GOOGLE_CLIENT_SECRET` | Google OAuth web client secret. |
 | `GEMINI_API_KEY` | Google AI Studio key used to read wardrobe photos. Optional: without it the photo picker explains that it is unavailable and the form works exactly as before. |
 | `GEMINI_MODEL` | Gemini model id for photo reading. Defaults to `gemini-3.5-flash-lite`, which is on the free tier. |
+| `RESEND_API_KEY` | Resend API key for verification and password-reset mail. Optional: without it and `EMAIL_FROM`, both features stay off. |
+| `EMAIL_FROM` | Sender address, such as `Weather Referencer <no-reply@example.com>`. Required together with `RESEND_API_KEY`. |
 
 Never commit `.env.local` or paste secrets into client code. On Vercel, set them in **Project → Settings → Environment Variables**.
 
@@ -73,6 +76,12 @@ Authorized JavaScript origins:
 - `https://weather-referencer-git-main-ryan-reshadis-projects.vercel.app`
 
 Better Auth derives its base URL from the request host, so sign-in starts and finishes on whichever host serves the page. Google matches redirect URIs exactly, so every supported host needs its own callback registered above; per-deployment preview URLs change on every deployment and cannot be registered. Sessions are host-only cookies, so signing in on one host does not sign you in on another.
+
+## Optional: email verification and password reset
+
+Set `RESEND_API_KEY` and `EMAIL_FROM` together to turn on email verification and password reset. With both set, a new account must open the emailed link before it can sign in, and the "Forgot your password?" link appears on the sign-in form. With either one missing, sign-up opens the account immediately and the reset link stays hidden, so a deploy without a mailer cannot lock anybody out.
+
+The two features switch on together. Adding the variables to a running deployment makes accounts created before that point unverified: their next sign-in with a correct password sends a fresh verification link before the sign-in is refused. Restart the server after adding them, because the switch is read at startup.
 
 ## Scripts
 

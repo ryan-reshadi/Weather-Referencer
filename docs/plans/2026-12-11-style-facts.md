@@ -133,7 +133,7 @@ outfit." / "Colours that sit together." No reason when neither term is positive.
 **Tests, one per row of the table and one per reason branch:**
 
 - no facts, and one fact only, → `{ score: 0, reason: null }` (each term needs two).
-- casual olive top + casual blue bottom + black shoes → `+0.9`, both-terms reason.
+- casual olive top + casual black bottom + black shoes → `+0.9`, both-terms reason.
 - casual olive top + smart black bottom + black shoes → `+0.4`, colour reason.
 - casual olive top + dressy blue bottom + black shoes → `−0.9`, `null` (two accents
   cancel the colour term, and the band is negative).
@@ -172,11 +172,14 @@ outfit." / "Colours that sit together." No reason when neither term is positive.
   step 1's code in the test; after the term lands, the same ids must come back.
 - Tie-break: two wardrobes with the same weather scores, one dressed as a set and one
   clashing, put the set first.
-- The invariant: two wardrobes identical in every scored value except that the
-  weather-correct outfit is dressed at the floor (−0.9) and the outfit whose bottom is
-  1.0 °C off is dressed at the ceiling (+0.9). Assert the premise
-  (`profileItem(bottomA).warmth - profileItem(bottomB).warmth` is exactly 1) and that the
-  weather-correct outfit still wins. This is the binding case for the ±0.9 clamp.
+- The invariant: two wardrobes that differ only in which bottom they hold and in the
+  style facts of their shared pieces. Bottom A is pinned at the day's `targetBottom`
+  (assert it); bottom B is exactly 1.0 below it (inside the −1.2 eligibility window, so
+  it is scored, not filtered). Give A and B the same rain and breathability (assert
+  both), and give the shared top and shoes the same descriptors in both wardrobes, so
+  only warmth and style differ. Wardrobe A's outfit sits at the style floor (−0.9);
+  B's sits at the ceiling (+0.9). Assert each run returns its outfit and that A's wins.
+  This is the binding case for the ±0.9 clamp: 1.8 of style cannot cover a 2.0 miss.
 - The style sentence is the last reason when it appears, and is absent when the outfit
   has no facts.
 
@@ -220,6 +223,7 @@ typecheck names.
 ### 5. The item form, the item card, and the single-item action
 
 **Files:** `src/lib/style.ts` (swatch map), `src/lib/actions/clothing.ts`,
+`src/components/wardrobe/style-fields.tsx` (new),
 `src/components/wardrobe/clothing-form-dialog.tsx`,
 `src/components/wardrobe/wardrobe-manager.tsx`, their tests.
 
@@ -230,16 +234,17 @@ typecheck names.
 2. Action: `readForm` reads both fields with `|| undefined`; `parseForm` writes
    `color: parsed.data.color ?? null` and the same for formality, so create and update
    share one path. The existing field-error map needs no change.
-3. Form dialog: keep `color` and `formality` in state, prefill from `item`, and render a
-   "Style" fieldset between the type row and the descriptors. Two native selects, each
-   with a first option `value=""` labelled "Not set", and a 16 px rounded swatch chip
-   beside the colour select that follows the current value. Labels: "Colour" and
-   "Formality". Helper: "Optional. The photo reader fills these when it can see them."
+3. Extract the two selects into `StyleFields` (`style-fields.tsx`), with props
+   `{ idPrefix, color, formality, onChange }`. It owns the options, the "Not set" first
+   option, the 16 px swatch chip, the labels "Colour" and "Formality", and the helper
+   "Optional. The photo reader fills these when it can see them." Step 6 reuses it.
+4. Form dialog: keep `color` and `formality` in state, prefill from `item`, and render a
+   "Style" fieldset between the type row and the descriptors, using `StyleFields`.
    `applyDraft` sets both from the draft, so a photo with no formality clears the field to
    "Not set" rather than keeping a stale pick.
-4. Card: the type line under the name becomes
-   `Olive · Smart casual`, or one of them, or the plain type when neither is set. Search
-   text adds both labels, so "olive" and "smart" find the item.
+5. Card: keep the type line, and add a second line under it:
+   `Olive · Smart casual`, or one of them, or nothing when neither is set. The type line
+   must not change. Search text adds both labels, so "olive" and "smart" find the item.
 
 **Tests:**
 
@@ -249,6 +254,8 @@ typecheck names.
   submit sends the chosen values; the colour chip changes with the value.
 - `wardrobe-manager.test.ts`: the meta line shows the pair, one value, and nothing; the
   search finds an item by colour and by formality.
+- `StyleFields` gets no separate test: the form dialog test covers its options and the
+  import test exercises the same control.
 
 **Verify:** `npx vitest run src/lib/actions/clothing.test.ts src/components/wardrobe/clothing-form-dialog.test.ts src/components/wardrobe/wardrobe-manager.test.ts && npm run typecheck && npm run lint`
 
@@ -265,8 +272,8 @@ typecheck names.
 2. `createClothingItems` passes each field as `value.color || undefined` (so a missing
    or empty value never reaches the enum), writes the parsed values on the row, and
    marks the index invalid for an off-list value, exactly like a bad type.
-3. Review pane: the same two selects as the form, placed under Type and above the
-   descriptors. A change goes through `updateDraft`, which already clears "checked".
+3. Review pane: reuse `StyleFields` under Type and above the descriptors, with its own
+   id prefix. A change goes through `updateDraft`, which already clears "checked".
 4. `save()` sends both values in the entry payload.
 
 **Tests:**

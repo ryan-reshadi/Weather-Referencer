@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
+  AlertTriangle,
   ArrowUpRight,
   Check,
   Droplets,
@@ -291,7 +292,12 @@ export function ForecastWorkspace({
         {selected.outfits.length > 0 ? (
           <div className="mt-5 grid gap-4 lg:grid-cols-3">
             {selected.outfits.map((outfit) => (
-              <OutfitCard key={outfit.id} outfit={outfit} unit={unit} />
+              <OutfitCard
+                key={outfit.id}
+                outfit={outfit}
+                unit={unit}
+                repeated={selected.warnings}
+              />
             ))}
           </div>
         ) : (
@@ -355,11 +361,17 @@ function reasonText(reason: string, outfit: Outfit, unit: TemperatureUnit) {
 function OutfitCard({
   outfit,
   unit,
+  repeated,
 }: {
   outfit: Outfit;
   unit: TemperatureUnit;
+  /** Warnings the day banner already prints, so they are not repeated here. */
+  repeated: readonly string[];
 }) {
   const best = outfit.label === "Best match";
+  const warnings = outfit.warnings.filter(
+    (warning) => !repeated.includes(warning),
+  );
 
   return (
     <article
@@ -418,6 +430,26 @@ function OutfitCard({
                   className="mt-0.5 size-3.5 shrink-0 text-rain"
                 />
                 {reasonText(reason, outfit, unit)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {warnings.length > 0 && (
+        <div className="mt-4 border-t border-line pt-3">
+          <p className="eyebrow text-ink-faint">Before you go</p>
+          <ul className="mt-2 space-y-1.5">
+            {warnings.map((warning) => (
+              <li
+                key={warning}
+                className="flex items-start gap-2 text-xs leading-5 text-ink-soft"
+              >
+                <AlertTriangle
+                  aria-hidden="true"
+                  className="mt-0.5 size-3.5 shrink-0 text-sun"
+                />
+                {warning}
               </li>
             ))}
           </ul>

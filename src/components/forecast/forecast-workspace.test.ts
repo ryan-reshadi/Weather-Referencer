@@ -91,7 +91,9 @@ const lighterOutfit: Outfit = {
     },
   ],
   reasons: [],
-  warnings: [],
+  warnings: [
+    "Rain is likely, but no rain-ready outer layer is in this outfit.",
+  ],
   missing: [],
   warmth: 2,
   score: 60,
@@ -242,6 +244,22 @@ describe("ForecastWorkspace outfits", () => {
 
     expect(screen.getByRole("status").textContent).toContain(
       "Wind is strong today.",
+    );
+  });
+
+  it("shows a warning that only one option carries", () => {
+    renderWorkspace();
+
+    expect(screen.getByText("Before you go")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Rain is likely, but no rain-ready outer layer is in this outfit.",
+      ),
+    ).toBeTruthy();
+
+    // The day banner repeats only what every option shares.
+    expect(screen.getByRole("status").textContent).not.toContain(
+      "Rain is likely",
     );
   });
 

@@ -92,7 +92,8 @@ export function WardrobeImportDialog({ onClose }: { onClose: () => void }) {
   const filesRef = useRef(new Map<string, File>());
   const previewsRef = useRef(new Set<string>());
   const nextKeyRef = useRef(0);
-  const cancelledRef = useRef(false);
+  /** The run that owns the read loop: a new start or a stop retires it. */
+  const runIdRef = useRef(0);
   const runningRef = useRef(false);
   const router = useRouter();
   const titleId = useId();
@@ -119,7 +120,9 @@ export function WardrobeImportDialog({ onClose }: { onClose: () => void }) {
     const files = filesRef.current;
 
     return () => {
-      cancelledRef.current = true;
+      // Retiring the run keeps a late answer from touching a closed dialog.
+      runIdRef.current += 1;
+      runningRef.current = false;
       for (const url of previews) URL.revokeObjectURL(url);
       previews.clear();
       files.clear();
@@ -223,11 +226,15 @@ export function WardrobeImportDialog({ onClose }: { onClose: () => void }) {
 
   /** One request at a time: progress stays honest and the daily quota is never overshot. */
   async function readAll(queue: ImportItem[]) {
+    // Each run owns a number, so a stopped run can never write into the review
+    // of the one that replaced it.
+    const run = ++runIdRef.current;
+    const active = () => runIdRef.current === run;
+
     runningRef.current = true;
-    cancelledRef.current = false;
 
     for (const item of queue) {
-      if (cancelledRef.current) break;
+      if (!active()) break;
 
       const file = filesRef.current.get(item.key);
       if (!file) continue;
@@ -240,10 +247,10 @@ export function WardrobeImportDialog({ onClose }: { onClose: () => void }) {
 
       try {
         const photo = await preparePhoto(file);
-        if (cancelledRef.current) break;
+        if (!active()) break;
 
         const result = await requestGarmentDraft(photo);
-        if (cancelledRef.current) break;
+        if (!active()) break;
 
         if (!result.ok) {
           setItems((current) =>
@@ -275,7 +282,7 @@ export function WardrobeImportDialog({ onClose }: { onClose: () => void }) {
           ),
         );
       } catch {
-        if (cancelledRef.current) break;
+        if (!active()) break;
 
         setItems((current) =>
           current.map((entry) =>
@@ -287,9 +294,9 @@ export function WardrobeImportDialog({ onClose }: { onClose: () => void }) {
       }
     }
 
-    runningRef.current = false;
+    if (!active()) return;
 
-    if (cancelledRef.current) return;
+    runningRef.current = false;
 
     // Nothing after the stop gets read, so say so instead of leaving cards
     // waiting forever. The photos already read stay in the review.
@@ -306,7 +313,11 @@ export function WardrobeImportDialog({ onClose }: { onClose: () => void }) {
   function stopReading() {
     if (!runningRef.current) return;
 
-    cancelledRef.current = true;
+    // Release the lock now instead of waiting for the abandoned request: the
+    // picker has to work again as soon as the stop is acknowledged.
+    runIdRef.current += 1;
+    runningRef.current = false;
+
     // The photo in flight is abandoned, so it reads as stopped too.
     setItems((current) =>
       current.map((entry) =>

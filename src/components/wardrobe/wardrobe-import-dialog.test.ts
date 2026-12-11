@@ -465,6 +465,44 @@ describe("WardrobeImportDialog failures", () => {
     expect(screen.getByText("Couldn't read")).toBeTruthy();
   });
 
+  it("takes a new folder while the stopped read is still in flight", async () => {
+    let finishFirst: (value: unknown) => void = () => {};
+    mocks.requestGarmentDraft.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishFirst = resolve;
+      }),
+    );
+
+    renderDialog();
+    pick([photo("coat.jpg")]);
+
+    await waitFor(() => {
+      expect(screen.getByText("Reading photo 1 of 1…")).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Stop reading" }));
+
+    // The stopped photo sits in the review, so start over from its card and
+    // pick again while the abandoned request is still open.
+    fireEvent.click(screen.getByRole("button", { name: "Start over" }));
+    mocks.requestGarmentDraft.mockResolvedValueOnce(draft("Wool coat", "coat"));
+    pick([photo("linen-shirt.jpg")]);
+
+    await waitFor(() => {
+      expect(screen.getByText("1 of 1 read")).toBeTruthy();
+    });
+
+    // The abandoned run must not finish the review that replaced it.
+    finishFirst(draft("Old coat", "coat"));
+
+    await waitFor(() => {
+      expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe(
+        "Wool coat",
+      );
+    });
+    expect(screen.queryByText("Not read yet. Try again tomorrow.")).toBeNull();
+  });
+
   it("explains a photo with no garment and lets it be removed", async () => {
     mocks.requestGarmentDraft.mockResolvedValueOnce({
       ok: false,

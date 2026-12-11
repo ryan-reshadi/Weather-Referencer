@@ -19,7 +19,16 @@ function item(
   descriptors: string[] = [],
   description = "",
 ): ClothingItem {
-  return { id, name, type, category, descriptors, description };
+  return {
+    id,
+    name,
+    type,
+    category,
+    descriptors,
+    description,
+    color: null,
+    formality: null,
+  };
 }
 
 function day(overrides: Partial<DailyForecast> = {}): DailyForecast {

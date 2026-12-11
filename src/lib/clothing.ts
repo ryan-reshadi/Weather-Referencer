@@ -1,4 +1,10 @@
 import { z } from "zod";
+import {
+  CLOTHING_COLORS,
+  FORMALITY_LEVELS,
+  type ClothingColor,
+  type Formality,
+} from "@/lib/style";
 
 export const CLOTHING_CATEGORIES = [
   "top",
@@ -156,6 +162,8 @@ export const clothingItemInputSchema = z.object({
     .max(80, "Keep the name under 80 characters."),
   type: z.enum(CLOTHING_TYPES, { message: "Choose a clothing type." }),
   category: z.enum(CLOTHING_CATEGORIES).optional(),
+  color: z.enum(CLOTHING_COLORS).optional(),
+  formality: z.enum(FORMALITY_LEVELS).optional(),
   descriptors: z
     .array(descriptorSchema)
     .max(8, "Use up to 8 descriptors.")
@@ -172,6 +180,8 @@ export type ClothingItem = {
   name: string;
   type: ClothingType;
   category: ClothingCategory;
+  color: ClothingColor | null;
+  formality: Formality | null;
   descriptors: string[];
   description: string;
 };

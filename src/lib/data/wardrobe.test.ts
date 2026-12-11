@@ -44,6 +44,8 @@ describe("getWardrobe", () => {
         name: "Blue jeans",
         type: "jeans",
         category: "bottom",
+        color: "blue",
+        formality: "casual",
         descriptors: ["denim", "thick"],
         description: "Straight-leg denim.",
       },
@@ -55,6 +57,8 @@ describe("getWardrobe", () => {
         name: "Blue jeans",
         type: "jeans",
         category: "bottom",
+        color: "blue",
+        formality: "casual",
         descriptors: ["denim", "thick"],
         description: "Straight-leg denim.",
       },
@@ -68,6 +72,8 @@ describe("getWardrobe", () => {
         name: "Rain shell",
         type: "rain-shell",
         category: null,
+        color: null,
+        formality: null,
         descriptors: [],
         description: "",
       },
@@ -76,5 +82,27 @@ describe("getWardrobe", () => {
     const [item] = await getWardrobe("user-1");
 
     expect(item.category).toBe("outerwear");
+    expect(item.color).toBeNull();
+    expect(item.formality).toBeNull();
+  });
+
+  it("reads a stray style value as no opinion", async () => {
+    mocks.orderBy.mockResolvedValue([
+      {
+        id: "item-3",
+        name: "Mystery coat",
+        type: "coat",
+        category: "outerwear",
+        color: "plum",
+        formality: "smart casual",
+        descriptors: [],
+        description: "",
+      },
+    ]);
+
+    const [item] = await getWardrobe("user-1");
+
+    expect(item.color).toBeNull();
+    expect(item.formality).toBeNull();
   });
 });

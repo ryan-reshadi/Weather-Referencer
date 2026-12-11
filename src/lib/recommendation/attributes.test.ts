@@ -8,6 +8,8 @@ function piece(descriptors: string[]): ClothingItem {
     name: "Test piece",
     type: "t-shirt",
     category: "top",
+    color: null,
+    formality: null,
     descriptors,
     description: "",
   };

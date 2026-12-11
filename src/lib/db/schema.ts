@@ -114,6 +114,8 @@ export const clothingItems = pgTable(
     name: text("name").notNull(),
     type: text("type").notNull(),
     category: text("category").notNull(),
+    color: text("color"),
+    formality: text("formality"),
     descriptors: text("descriptors").array().notNull().default([]),
     description: text("description").notNull().default(""),
     createdAt: timestamp("created_at", { withTimezone: true })

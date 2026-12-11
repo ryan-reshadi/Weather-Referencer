@@ -32,6 +32,8 @@ const ITEM: ClothingItem = {
   name: "Blue jeans",
   type: "jeans",
   category: "bottom",
+  color: null,
+  formality: null,
   descriptors: [],
   description: "",
 };

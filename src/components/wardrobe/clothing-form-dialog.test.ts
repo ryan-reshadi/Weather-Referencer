@@ -33,6 +33,8 @@ const sweater: ClothingItem = {
   name: "Wool sweater",
   type: "sweater",
   category: "top",
+  color: null,
+  formality: null,
   descriptors: ["wool", "chunky knit"],
   description: "Chunky knit for cold mornings.",
 };

@@ -66,6 +66,43 @@ describe("clothingItemInputSchema", () => {
     });
   });
 
+  it("accepts a colour and a formality from the lists", () => {
+    const parsed = clothingItemInputSchema.parse({
+      name: "Olive tee",
+      type: "t-shirt",
+      color: "olive",
+      formality: "casual",
+    });
+
+    expect(parsed.color).toBe("olive");
+    expect(parsed.formality).toBe("casual");
+  });
+
+  it("accepts an item without style facts", () => {
+    const parsed = clothingItemInputSchema.parse({
+      name: "Blue jeans",
+      type: "jeans",
+    });
+
+    expect(parsed.color).toBeUndefined();
+    expect(parsed.formality).toBeUndefined();
+  });
+
+  it("rejects values outside the style lists", () => {
+    const parsed = clothingItemInputSchema.safeParse({
+      name: "Blue jeans",
+      type: "jeans",
+      color: "denim",
+      formality: "Smart Casual",
+    });
+
+    expect(parsed.success).toBe(false);
+    if (parsed.success) return;
+
+    const paths = parsed.error.issues.map((issue) => issue.path[0]);
+    expect(paths).toEqual(expect.arrayContaining(["color", "formality"]));
+  });
+
   it("reports invalid names, types, categories, and descriptor counts", () => {
     const parsed = clothingItemInputSchema.safeParse({
       name: "a",

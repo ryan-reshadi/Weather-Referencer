@@ -27,6 +27,8 @@ function item(overrides: Partial<ClothingItem> & { id: string; name: string }) {
   return {
     type: "sweater" as const,
     category: "top" as const,
+    color: null,
+    formality: null,
     descriptors: [],
     description: "",
     ...overrides,

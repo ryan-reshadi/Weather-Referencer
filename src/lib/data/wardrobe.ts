@@ -9,6 +9,7 @@ import {
 } from "@/lib/clothing";
 import { db } from "@/lib/db";
 import { clothingItems } from "@/lib/db/schema";
+import { parseColor, parseFormality } from "@/lib/style";
 
 export async function getWardrobe(userId: string): Promise<ClothingItem[]> {
   const rows = await db
@@ -17,6 +18,8 @@ export async function getWardrobe(userId: string): Promise<ClothingItem[]> {
       name: clothingItems.name,
       type: clothingItems.type,
       category: clothingItems.category,
+      color: clothingItems.color,
+      formality: clothingItems.formality,
       descriptors: clothingItems.descriptors,
       description: clothingItems.description,
     })
@@ -30,6 +33,8 @@ export async function getWardrobe(userId: string): Promise<ClothingItem[]> {
     type: row.type as ClothingType,
     category: (row.category as ClothingCategory) ??
       CATEGORY_BY_TYPE[row.type as ClothingType],
+    color: parseColor(row.color),
+    formality: parseFormality(row.formality),
     descriptors: row.descriptors,
     description: row.description,
   }));

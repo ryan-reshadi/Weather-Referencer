@@ -75,6 +75,8 @@ const ITEM: ClothingItem = {
   name: "Cotton tee",
   type: "t-shirt",
   category: "top",
+  color: null,
+  formality: null,
   descriptors: [],
   description: "",
 };

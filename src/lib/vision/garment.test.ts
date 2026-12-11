@@ -128,6 +128,8 @@ describe("toGarmentDraft", () => {
       name: draft.name,
       type: draft.type,
       category: "top",
+      color: null,
+      formality: null,
       descriptors: draft.descriptors,
       description: draft.description,
     });

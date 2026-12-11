@@ -751,6 +751,8 @@ export function WardrobeImportDialog({ onClose }: { onClose: () => void }) {
       name: draft.name,
       type: draft.type,
       category,
+      color: null,
+      formality: null,
       descriptors: draft.descriptors,
       description: draft.description,
     });

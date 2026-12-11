@@ -69,6 +69,4 @@ to verify it.
   a scoring change.
 - `docs/plans/` and `docs/superpowers/specs/` were read for intent, not audited
   for drift beyond what the code contradicted.
-- The discovery half of the pass (Phase 3: what the product should become next)
-  did not run. It starts from one question to the owner about where the product
-  should go next, so the answer is not invented here.
+- The discovery half of the pass ran and produced the [style facts design](../../superpowers/specs/2026-12-11-style-facts-design.md) and its [build plan](../../plans/2026-12-11-style-facts.md).

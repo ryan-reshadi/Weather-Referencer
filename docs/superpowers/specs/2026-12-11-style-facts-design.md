@@ -1,6 +1,7 @@
 # Style facts for wardrobe items — Design
 
-**Status:** proposed · **Date:** 2026-12-11 · **Size:** a project
+**Status:** approved 2026-12-11 · **Date:** 2026-12-11 · **Size:** a project
+**Plan:** [the build plan](../../plans/2026-12-11-style-facts.md)
 
 ## Intent
 

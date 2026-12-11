@@ -58,6 +58,24 @@ export const FORMALITY_LABELS: Record<Formality, string> = {
   dressy: "Dressy",
 };
 
+/** Plain values for the form's swatch chip; they do not use the app palette. */
+export const COLOR_SWATCHES: Record<ClothingColor, string> = {
+  black: "#1a1a1a",
+  white: "#ffffff",
+  grey: "#9ca3af",
+  beige: "#d8c3a5",
+  navy: "#1e3a5f",
+  blue: "#3b82f6",
+  green: "#22c55e",
+  olive: "#6b7f3a",
+  brown: "#8b5e3c",
+  red: "#ef4444",
+  pink: "#ec4899",
+  purple: "#8b5cf6",
+  yellow: "#eab308",
+  orange: "#f97316",
+};
+
 const COLOR_SET: ReadonlySet<string> = new Set(CLOTHING_COLORS);
 const FORMALITY_SET: ReadonlySet<string> = new Set(FORMALITY_LEVELS);
 

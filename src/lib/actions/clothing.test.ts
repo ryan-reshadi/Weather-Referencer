@@ -93,6 +93,8 @@ describe("createClothingItem", () => {
       name: "Test rain shell",
       type: "rain-shell",
       category: "outerwear",
+      color: null,
+      formality: null,
       descriptors: ["waterproof", "windproof"],
       description: "Packable shell.",
     });
@@ -100,6 +102,51 @@ describe("createClothingItem", () => {
       ["/wardrobe"],
       ["/forecast"],
     ]);
+  });
+
+  it("stores the colour and formality the form sends", async () => {
+    await createClothingItem(
+      INITIAL_STATE,
+      formData({
+        name: "Olive tee",
+        type: "t-shirt",
+        color: "olive",
+        formality: "casual",
+      }),
+    );
+
+    expect(mocks.insertValues).toHaveBeenCalledWith(
+      expect.objectContaining({ color: "olive", formality: "casual" }),
+    );
+  });
+
+  it("stores an empty style choice as no opinion", async () => {
+    await createClothingItem(
+      INITIAL_STATE,
+      formData({
+        name: "Olive tee",
+        type: "t-shirt",
+        color: "",
+        formality: "",
+      }),
+    );
+
+    expect(mocks.insertValues).toHaveBeenCalledWith(
+      expect.objectContaining({ color: null, formality: null }),
+    );
+  });
+
+  it("reports an off-list colour as a field error", async () => {
+    const state = await createClothingItem(
+      INITIAL_STATE,
+      formData({ name: "Blue jeans", type: "jeans", color: "denim" }),
+    );
+
+    expect(state).toMatchObject({
+      ok: false,
+      fieldErrors: { color: expect.any(String) },
+    });
+    expect(mocks.db.insert).not.toHaveBeenCalled();
   });
 
   it("returns field errors for malformed input without writing", async () => {
@@ -189,6 +236,8 @@ describe("updateClothingItem", () => {
       name: "Updated jeans",
       type: "jeans",
       category: "bottom",
+      color: null,
+      formality: null,
       descriptors: [],
       description: "Dark denim.",
       updatedAt: expect.any(Date),
@@ -198,6 +247,23 @@ describe("updateClothingItem", () => {
       ["/wardrobe"],
       ["/forecast"],
     ]);
+  });
+
+  it("stores the style facts on an update", async () => {
+    await updateClothingItem(
+      INITIAL_STATE,
+      formData({
+        id: ITEM_ID,
+        name: "Blue jeans",
+        type: "jeans",
+        color: "blue",
+        formality: "smart",
+      }),
+    );
+
+    expect(mocks.updateSet).toHaveBeenCalledWith(
+      expect.objectContaining({ color: "blue", formality: "smart" }),
+    );
   });
 
   it("scopes the update to the signed-in owner", async () => {

@@ -73,6 +73,8 @@ function readForm(formData: FormData) {
     name: readText(formData, "name"),
     type: readText(formData, "type"),
     category: readText(formData, "category") || undefined,
+    color: readText(formData, "color") || undefined,
+    formality: readText(formData, "formality") || undefined,
     descriptors: formData
       .getAll("descriptors")
       .map((value) => (typeof value === "string" ? value : "")),
@@ -108,6 +110,8 @@ function parseForm(formData: FormData) {
       name: parsed.data.name,
       type: parsed.data.type,
       category,
+      color: parsed.data.color ?? null,
+      formality: parsed.data.formality ?? null,
       descriptors: normalizeDescriptors(parsed.data.descriptors),
       description: parsed.data.description,
     },

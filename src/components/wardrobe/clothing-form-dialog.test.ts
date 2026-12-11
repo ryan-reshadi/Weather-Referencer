@@ -75,8 +75,8 @@ beforeEach(() => {
     draft: {
       name: "Olive rain shell",
       type: "rain-shell",
-      color: null,
-      formality: null,
+      color: "olive",
+      formality: "casual",
       descriptors: ["waterproof", "windproof"],
       description: "Packable shell with taped seams.",
     },
@@ -98,6 +98,58 @@ describe("ClothingFormDialog create mode", () => {
     expect(screen.getByText("Tops")).toBeTruthy();
     expect(screen.queryByLabelText("Category")).toBeNull();
     expect(screen.getByText("Add to wardrobe")).toBeTruthy();
+  });
+
+  it("offers a colour and a formality, both optional", () => {
+    renderDialog();
+    const color = screen.getByLabelText("Colour") as HTMLSelectElement;
+    const formality = screen.getByLabelText("Formality") as HTMLSelectElement;
+
+    expect(color.value).toBe("");
+    expect(formality.value).toBe("");
+    expect(
+      (color.querySelector('option[value=""]') as HTMLOptionElement).textContent,
+    ).toBe("Not set");
+    expect(
+      (formality.querySelector('option[value=""]') as HTMLOptionElement)
+        .textContent,
+    ).toBe("Not set");
+  });
+
+  it("shows the chosen colour in the swatch chip", () => {
+    renderDialog();
+    const chip = () => document.querySelector("[data-swatch]");
+
+    expect(chip()?.getAttribute("data-swatch")).toBe("none");
+
+    fireEvent.change(screen.getByLabelText("Colour"), {
+      target: { value: "navy" },
+    });
+
+    expect(chip()?.getAttribute("data-swatch")).toBe("navy");
+  });
+
+  it("sends the chosen style values", async () => {
+    renderDialog();
+
+    fireEvent.change(screen.getByLabelText("Name"), {
+      target: { value: "Olive tee" },
+    });
+    fireEvent.change(screen.getByLabelText("Colour"), {
+      target: { value: "olive" },
+    });
+    fireEvent.change(screen.getByLabelText("Formality"), {
+      target: { value: "casual" },
+    });
+    submit();
+
+    await waitFor(() => {
+      expect(mocks.createClothingItem).toHaveBeenCalled();
+    });
+
+    const form = mocks.createClothingItem.mock.calls[0][1] as FormData;
+    expect(form.get("color")).toBe("olive");
+    expect(form.get("formality")).toBe("casual");
   });
 
   it("asks for a category when the type is other", () => {
@@ -308,6 +360,17 @@ describe("ClothingFormDialog edit mode", () => {
     expect(mocks.createClothingItem).not.toHaveBeenCalled();
   });
 
+  it("prefills the style selects", () => {
+    renderDialog({ item: { ...sweater, color: "olive", formality: "smart" } });
+
+    expect((screen.getByLabelText("Colour") as HTMLSelectElement).value).toBe(
+      "olive",
+    );
+    expect(
+      (screen.getByLabelText("Formality") as HTMLSelectElement).value,
+    ).toBe("smart");
+  });
+
   it("removes a custom tag when it is clicked", () => {
     renderDialog({ item: sweater });
 
@@ -388,8 +451,44 @@ describe("ClothingFormDialog photo capture", () => {
     expect(
       (screen.getByLabelText(/Description/) as HTMLTextAreaElement).value,
     ).toBe("Packable shell with taped seams.");
+    expect((screen.getByLabelText("Colour") as HTMLSelectElement).value).toBe(
+      "olive",
+    );
+    expect(
+      (screen.getByLabelText("Formality") as HTMLSelectElement).value,
+    ).toBe("casual");
     expect(screen.getByText("Outerwear")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("clears a stale formality when the photo has none", async () => {
+    renderDialog();
+
+    fireEvent.change(screen.getByLabelText("Formality"), {
+      target: { value: "dressy" },
+    });
+    mocks.requestGarmentDraft.mockResolvedValueOnce({
+      ok: true,
+      draft: {
+        name: "Olive tee",
+        type: "t-shirt",
+        color: "olive",
+        formality: null,
+        descriptors: ["thin"],
+        description: "Plain cotton tee.",
+      },
+    });
+
+    upload();
+
+    await waitFor(() => {
+      expect((screen.getByLabelText("Colour") as HTMLSelectElement).value).toBe(
+        "olive",
+      );
+    });
+    expect(
+      (screen.getByLabelText("Formality") as HTMLSelectElement).value,
+    ).toBe("");
   });
 
   it("flags a draft that came back without any descriptors", async () => {

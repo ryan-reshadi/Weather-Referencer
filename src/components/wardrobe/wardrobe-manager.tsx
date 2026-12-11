@@ -24,6 +24,7 @@ import {
 } from "@/lib/clothing";
 import { deleteClothingItem } from "@/lib/actions/clothing";
 import { profileItem } from "@/lib/recommendation/attributes";
+import { COLOR_LABELS, FORMALITY_LABELS } from "@/lib/style";
 
 type Filter = "all" | ClothingCategory;
 
@@ -77,6 +78,8 @@ export function WardrobeManager({ items }: { items: ClothingItem[] }) {
         item.name,
         TYPE_LABELS[item.type],
         CATEGORY_LABELS[item.category],
+        item.color ? COLOR_LABELS[item.color] : "",
+        item.formality ? FORMALITY_LABELS[item.formality] : "",
         ...item.descriptors,
         item.description,
       ]
@@ -293,6 +296,12 @@ function WardrobeCard({
 }) {
   // Profiling runs keyword regexes; keep it off the path of every keystroke.
   const profile = useMemo(() => profileItem(item), [item]);
+  const styleLine = [
+    item.color ? COLOR_LABELS[item.color] : "",
+    item.formality ? FORMALITY_LABELS[item.formality] : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <article className="surface-flat flex flex-col p-5">
@@ -311,6 +320,9 @@ function WardrobeCard({
             {item.name}
           </h2>
           <p className="mt-1 text-xs text-ink-faint">{TYPE_LABELS[item.type]}</p>
+          {styleLine && (
+            <p className="mt-1 text-xs font-medium text-ink-soft">{styleLine}</p>
+          )}
         </div>
 
         <div className="flex shrink-0 gap-1">

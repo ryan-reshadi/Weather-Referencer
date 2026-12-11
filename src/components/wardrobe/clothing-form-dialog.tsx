@@ -31,6 +31,8 @@ import {
   PHOTO_UNREADABLE,
 } from "@/lib/vision/photo-client";
 import type { GarmentDraft } from "@/lib/vision/contract";
+import type { ClothingColor, Formality } from "@/lib/style";
+import { StyleFields } from "@/components/wardrobe/style-fields";
 
 const INITIAL_STATE: ClothingActionState = { ok: false };
 const MAX_DESCRIPTORS = 8;
@@ -62,6 +64,10 @@ export function ClothingFormDialog({
   const [type, setType] = useState<ClothingType>(item?.type ?? "t-shirt");
   const [category, setCategory] = useState<ClothingCategory>(
     item?.category ?? CATEGORY_BY_TYPE["t-shirt"],
+  );
+  const [color, setColor] = useState<ClothingColor | null>(item?.color ?? null);
+  const [formality, setFormality] = useState<Formality | null>(
+    item?.formality ?? null,
   );
   const [descriptors, setDescriptors] = useState(item?.descriptors ?? []);
   const [description, setDescription] = useState(item?.description ?? "");
@@ -157,6 +163,8 @@ export function ClothingFormDialog({
     setName(draft.name);
     setType(draft.type);
     setCategory(CATEGORY_BY_TYPE[draft.type]);
+    setColor(draft.color);
+    setFormality(draft.formality);
     setDescriptors(draft.descriptors);
     setDescription(draft.description);
     setTagError("");
@@ -389,6 +397,19 @@ export function ClothingFormDialog({
             </div>
           )}
         </div>
+
+        <fieldset className="mt-6">
+          <legend className="text-sm font-semibold">Style</legend>
+          <StyleFields
+            idPrefix="item-style"
+            color={color}
+            formality={formality}
+            onChange={(facts) => {
+              setColor(facts.color);
+              setFormality(facts.formality);
+            }}
+          />
+        </fieldset>
 
         <fieldset className="mt-6">
           <legend className="text-sm font-semibold">Descriptors</legend>

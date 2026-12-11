@@ -115,6 +115,58 @@ describe("WardrobeManager list", () => {
     expect(screen.getByText("wool")).toBeTruthy();
   });
 
+  it("shows the colour and formality under the type", () => {
+    renderManager([
+      item({
+        id: "item-3",
+        name: "Olive blazer",
+        type: "jacket",
+        category: "outerwear",
+        color: "olive",
+        formality: "smart",
+      }),
+    ]);
+
+    expect(screen.getByText("Jacket")).toBeTruthy();
+    expect(screen.getByText("Olive · Smart casual")).toBeTruthy();
+  });
+
+  it("shows one style fact when only one is set", () => {
+    renderManager([
+      item({ id: "item-3", name: "Wool coat", color: "grey", formality: null }),
+    ]);
+
+    expect(screen.getByText("Grey")).toBeTruthy();
+    expect(screen.queryByText(/·/)).toBeNull();
+  });
+
+  it("keeps the card clean when neither fact is set", () => {
+    renderManager([items[0]]);
+
+    expect(screen.queryByText(/·/)).toBeNull();
+  });
+
+  it("finds a piece by its colour and by its formality", () => {
+    const blazer = item({
+      id: "item-3",
+      name: "Blazer",
+      type: "jacket",
+      category: "outerwear",
+      color: "olive",
+      formality: "smart",
+    });
+    renderManager([blazer, items[1]]);
+    const search = screen.getByPlaceholderText(
+      "Search names, tags, descriptions",
+    );
+
+    fireEvent.change(search, { target: { value: "olive" } });
+    expect(screen.getByText("Showing 1 of 2 pieces.")).toBeTruthy();
+
+    fireEvent.change(search, { target: { value: "smart" } });
+    expect(screen.getByText("Showing 1 of 2 pieces.")).toBeTruthy();
+  });
+
   it("uses the singular for a single piece", () => {
     renderManager([items[1]]);
 

@@ -13,6 +13,7 @@ import { mergeLocations } from "@/lib/weather/location-merge";
 import {
   LOCATION_QUERY_MAX,
   LOCATION_QUERY_MIN,
+  SEARCH_LIMITED,
 } from "@/lib/weather/location-search";
 import { searchLocations } from "@/lib/weather/open-meteo";
 
@@ -106,7 +107,7 @@ export async function GET(request: Request) {
         error:
           quota.scope === "global"
             ? "Location search is at capacity right now. Try again soon."
-            : "Too many location searches. Try again later.",
+            : SEARCH_LIMITED,
       },
       {
         status: 429,

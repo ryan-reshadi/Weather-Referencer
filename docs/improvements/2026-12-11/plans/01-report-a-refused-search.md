@@ -41,6 +41,9 @@ little gain.
 - `src/lib/weather/location-search.ts`: `SEARCH_LIMITED` fallback, `readError()`,
   and the 429 branch before the generic non-2xx branch.
 - `src/components/location-search.tsx`: show `outcome.message` for `limited`.
+- `src/app/api/locations/route.ts`: answer the per-account refusal with
+  `SEARCH_LIMITED`, so the sentence the route sends and the sentence the client
+  falls back to are one constant.
 - Tests: two unit cases (body and empty body) and one rendered case; the old
   `it.each` no longer lists 429, because that status now has its own test.
 

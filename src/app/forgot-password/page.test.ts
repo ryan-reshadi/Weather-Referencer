@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   emailEnabled: { value: true },
-  form: vi.fn((_props: { next: string }) => "forgot-form"),
+  form: vi.fn<(props: { next: string }) => string>(() => "forgot-form"),
 }));
 
 vi.mock("@/lib/auth", () => ({

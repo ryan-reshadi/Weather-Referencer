@@ -7,7 +7,9 @@ const mocks = vi.hoisted(() => ({
     throw new Error("NEXT_REDIRECT");
   }),
   emailEnabled: { value: true },
-  form: vi.fn((_props: { defaultEmail?: string; next: string }) => "resend-form"),
+  form: vi.fn<(props: { defaultEmail?: string; next: string }) => string>(
+    () => "resend-form",
+  ),
 }));
 
 vi.mock("@/lib/session", () => ({ getSession: mocks.getSession }));

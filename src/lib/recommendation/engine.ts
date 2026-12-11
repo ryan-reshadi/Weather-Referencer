@@ -1,4 +1,5 @@
 import type { ClothingItem } from "@/lib/clothing";
+import { styleFit, type StyleFit } from "@/lib/style";
 import type { DailyForecast } from "@/lib/weather/types";
 import { profileWardrobe } from "./attributes";
 import { FEELS_TEMPERATURE_TOKEN } from "./types";
@@ -41,6 +42,7 @@ type ScoredCandidate = OutfitCandidate & {
   score: number;
   warmth: number;
   coreKey: string;
+  style: StyleFit;
 };
 
 const clamp = (value: number, min: number, max: number) =>
@@ -310,7 +312,7 @@ export function missingParts(candidate: OutfitCandidate) {
   ].filter(Boolean);
 }
 
-function buildReasons(candidate: OutfitCandidate, context: DayContext) {
+function buildReasons(candidate: ScoredCandidate, context: DayContext) {
   const reasons: string[] = [];
 
   if (context.rainRisk >= 45 && isWetOuter(candidate.outer)) {
@@ -347,6 +349,8 @@ function buildReasons(candidate: OutfitCandidate, context: DayContext) {
       `Layers matched to a feels-like ${FEELS_TEMPERATURE_TOKEN} day.`,
     );
   }
+
+  if (candidate.style.reason) reasons.push(candidate.style.reason);
 
   return reasons.slice(0, 4);
 }
@@ -515,12 +519,19 @@ export function recommendDay(
   }
 
   const scored: ScoredCandidate[] = candidates
-    .map((candidate) => ({
-      ...candidate,
-      score: scoreCandidate(candidate, context),
-      warmth: totalWarmth(candidate),
-      coreKey: coreKey(candidate),
-    }))
+    .map((candidate) => {
+      const style = styleFit(
+        allItems(candidate).map((profile) => profile.item),
+      );
+
+      return {
+        ...candidate,
+        style,
+        score: scoreCandidate(candidate, context) + style.score,
+        warmth: totalWarmth(candidate),
+        coreKey: coreKey(candidate),
+      };
+    })
     .sort((a, b) => {
       if (b.score !== a.score) return b.score - a.score;
       return a.coreKey.localeCompare(b.coreKey);

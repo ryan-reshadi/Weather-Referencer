@@ -18,6 +18,8 @@ function item(
   category: ClothingItem["category"],
   descriptors: string[] = [],
   description = "",
+  color: ClothingItem["color"] = null,
+  formality: ClothingItem["formality"] = null,
 ): ClothingItem {
   return {
     id,
@@ -26,8 +28,8 @@ function item(
     category,
     descriptors,
     description,
-    color: null,
-    formality: null,
+    color,
+    formality,
   };
 }
 
@@ -841,5 +843,154 @@ describe("degenerate and large wardrobes", () => {
         true,
       );
     }
+  });
+});
+
+describe("style in the engine", () => {
+  it("keeps the hot dry outfits that scored before style joined", () => {
+    const result = recommendOutfits([hotDry], wardrobe);
+
+    expect(result.days[0].outfits.map((outfit) => outfit.id)).toEqual([
+      "Best match-regular-linen-shorts-no-outer-sneakers",
+      "Another option-regular-tee-shorts-no-outer-sneakers",
+      "Another option-dress-no-top-no-bottom-no-outer-sneakers",
+    ]);
+  });
+
+  const setWardrobe: ClothingItem[] = [
+    item("set-tee", "Set tee", "t-shirt", "top", ["thin"], "", "olive", "casual"),
+    item("set-shorts", "Set shorts", "shorts", "bottom", ["thin"], "", "black", "casual"),
+    item("set-sneakers", "Set sneakers", "sneakers", "footwear", ["lightweight"], "", "black", "casual"),
+  ];
+  const clashWardrobe: ClothingItem[] = [
+    item("clash-tee", "Clash tee", "t-shirt", "top", ["thin"], "", "olive", "casual"),
+    item("clash-shorts", "Clash shorts", "shorts", "bottom", ["thin"], "", "blue", "dressy"),
+    item("clash-sneakers", "Clash sneakers", "sneakers", "footwear", ["lightweight"], "", "red", "dressy"),
+  ];
+
+  it("puts the outfit dressed as a set ahead of a clashing one", () => {
+    const setResult = recommendOutfits([hotDry], setWardrobe);
+    const clashResult = recommendOutfits([hotDry], clashWardrobe);
+    const setBest = setResult.days[0].outfits[0];
+    const clashBest = clashResult.days[0].outfits[0];
+
+    expect(setBest.items.map((entry) => entry.name)).toContain("Set shorts");
+    expect(clashBest.items.map((entry) => entry.name)).toContain(
+      "Clash shorts",
+    );
+    expect(setBest.score).toBeGreaterThan(clashBest.score);
+    expect(setBest.score - clashBest.score).toBeCloseTo(1.8);
+  });
+
+  it("lets 1.8 of style fail to cover a 2.0 warmth miss", () => {
+    const coldStill = day({
+      weatherCode: 3,
+      feelsLikeMaxC: 3,
+      feelsLikeMinC: 3,
+      humidityMean: 50,
+      rainChance: 0,
+      precipitationMm: 0,
+      windMaxKmh: 5,
+      windGustKmh: 8,
+      uvMax: 1,
+    });
+    const context = buildContext(coldStill);
+    const top = item(
+      "shared-top",
+      "Olive sweater",
+      "sweater",
+      "top",
+      ["wool"],
+      "",
+      "olive",
+      "casual",
+    );
+    const shoes = item(
+      "shared-shoes",
+      "Black boots",
+      "boots",
+      "footwear",
+      ["waterproof"],
+      "",
+      "black",
+      "casual",
+    );
+    const bottomA = item(
+      "bottom-a",
+      "Dressy pants",
+      "pants",
+      "bottom",
+      [],
+      "",
+      "blue",
+      "dressy",
+    );
+    const bottomB = item(
+      "bottom-b",
+      "Casual pants",
+      "pants",
+      "bottom",
+      ["fuzzy", "long sleeve"],
+      "",
+      "black",
+      "casual",
+    );
+
+    // The two bottoms differ by exactly 1.0 of warmth, and by nothing the
+    // weather score sees besides that: same rain and breathability.
+    expect(context.targetBottom).toBeCloseTo(2.79);
+    expect(profileItem(bottomA).warmth).toBe(2.8);
+    expect(profileItem(bottomB).warmth).toBe(
+      profileItem(bottomA).warmth + 1,
+    );
+    expect(profileItem(bottomB).rain).toBe(profileItem(bottomA).rain);
+    expect(profileItem(bottomB).breathability).toBe(
+      profileItem(bottomA).breathability,
+    );
+
+    const floor = recommendOutfits([coldStill], [top, bottomA, shoes]);
+    const ceiling = recommendOutfits([coldStill], [top, bottomB, shoes]);
+    const floorBest = floor.days[0].outfits[0];
+    const ceilingBest = ceiling.days[0].outfits[0];
+
+    expect(floorBest.items.map((entry) => entry.name)).toContain(
+      "Dressy pants",
+    );
+    expect(ceilingBest.items.map((entry) => entry.name)).toContain(
+      "Casual pants",
+    );
+    // A sits at the style floor (-0.9), B at the ceiling (+0.9). The 1.8
+    // swing leaves the better-fitting bottom ahead by 0.2.
+    expect(floorBest.score - ceilingBest.score).toBeCloseTo(0.2);
+  });
+
+  it("adds the style sentence last and leaves it out without facts", () => {
+    const settled = day({
+      feelsLikeMaxC: 13,
+      feelsLikeMinC: 13,
+      humidityMean: 55,
+      rainChance: 5,
+      precipitationMm: 0,
+      windMaxKmh: 10,
+      windGustKmh: 18,
+      uvMax: 3,
+    });
+    const styled = recommendOutfits([settled], [
+      item("styled-tee", "Olive tee", "t-shirt", "top", [], "", "olive", "casual"),
+      item("styled-jeans", "Black jeans", "jeans", "bottom", [], "", "black", "casual"),
+      item("styled-sneakers", "Black sneakers", "sneakers", "footwear", [], "", "black", "casual"),
+    ]).days[0].outfits[0];
+    const plain = recommendOutfits([settled], [
+      item("plain-tee", "Plain tee", "t-shirt", "top"),
+      item("plain-jeans", "Plain jeans", "jeans", "bottom"),
+      item("plain-sneakers", "Plain sneakers", "sneakers", "footwear"),
+    ]).days[0].outfits[0];
+
+    expect(styled.reasons.at(-1)).toBe(
+      "One formality, and colours that sit together.",
+    );
+    expect(plain.reasons).toEqual([
+      `Layers matched to a feels-like ${FEELS_TEMPERATURE_TOKEN} day.`,
+    ]);
   });
 });

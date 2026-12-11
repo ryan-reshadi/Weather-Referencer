@@ -84,3 +84,51 @@ export type StyleFacts = {
 };
 
 export type StyleFit = { score: number; reason: string | null };
+
+const BOTH_TERMS_REASON = "One formality, and colours that sit together.";
+const FORMALITY_REASON = "One formality across the outfit.";
+const COLORS_REASON = "Colours that sit together.";
+
+/**
+ * Breaks near-ties only: one formality across the outfit and a calm palette
+ * each add or remove at most 0.9.
+ */
+export function styleFit(items: readonly StyleFacts[]): StyleFit {
+  const formalities = items
+    .map((item) => item.formality)
+    .filter((value): value is Formality => value !== null);
+  const colours = items
+    .map((item) => item.color)
+    .filter((value): value is ClothingColor => value !== null);
+
+  let band = 0;
+
+  if (formalities.length >= 2) {
+    const indexes = formalities.map((value) => FORMALITY_LEVELS.indexOf(value));
+    const span = Math.max(...indexes) - Math.min(...indexes);
+
+    band = span === 0 ? 0.5 : span === 1 ? 0 : -0.9;
+  }
+
+  let accents = 0;
+
+  if (colours.length >= 2) {
+    const accentCount = new Set(
+      colours.filter((color) => !NEUTRAL_COLORS.has(color)),
+    ).size;
+
+    accents = accentCount <= 1 ? 0.4 : accentCount === 2 ? 0 : -0.5;
+  }
+
+  const score = Math.max(-0.9, Math.min(0.9, band + accents));
+  const reason =
+    band > 0 && accents > 0
+      ? BOTH_TERMS_REASON
+      : band > 0
+        ? FORMALITY_REASON
+        : accents > 0
+          ? COLORS_REASON
+          : null;
+
+  return { score, reason };
+}

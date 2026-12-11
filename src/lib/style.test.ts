@@ -7,6 +7,9 @@ import {
   NEUTRAL_COLORS,
   parseColor,
   parseFormality,
+  styleFit,
+  type ClothingColor,
+  type Formality,
 } from "./style";
 
 describe("parseColor", () => {
@@ -66,5 +69,90 @@ describe("parseFormality", () => {
       smart: "Smart casual",
       dressy: "Dressy",
     });
+  });
+});
+
+function facts(
+  color: ClothingColor | null,
+  formality: Formality | null,
+) {
+  return { color, formality };
+}
+
+describe("styleFit", () => {
+  it("has no opinion without facts, or with only one fact", () => {
+    expect(styleFit([])).toEqual({ score: 0, reason: null });
+    expect(styleFit([facts("olive", null)])).toEqual({ score: 0, reason: null });
+    expect(styleFit([facts(null, "casual")])).toEqual({ score: 0, reason: null });
+  });
+
+  it("adds 0.9 when one formality meets one accent colour", () => {
+    expect(
+      styleFit([
+        facts("olive", "casual"),
+        facts("black", "casual"),
+        facts("black", "casual"),
+      ]),
+    ).toEqual({
+      score: 0.9,
+      reason: "One formality, and colours that sit together.",
+    });
+  });
+
+  it("keeps only the colour term for a span of one", () => {
+    expect(
+      styleFit([
+        facts("olive", "casual"),
+        facts("black", "smart"),
+        facts("black", null),
+      ]),
+    ).toEqual({ score: 0.4, reason: "Colours that sit together." });
+  });
+
+  it("takes the formality penalty when two accents cancel the colour term", () => {
+    expect(
+      styleFit([
+        facts("olive", "casual"),
+        facts("blue", "dressy"),
+        facts("black", null),
+      ]),
+    ).toEqual({ score: -0.9, reason: null });
+  });
+
+  it("keeps the formality sentence when the total lands on zero", () => {
+    expect(
+      styleFit([
+        facts("olive", "casual"),
+        facts("blue", "casual"),
+        facts("red", "casual"),
+      ]),
+    ).toEqual({ score: 0, reason: "One formality across the outfit." });
+  });
+
+  it("clamps a span of two with three accents to -0.9", () => {
+    expect(
+      styleFit([
+        facts("olive", "casual"),
+        facts("blue", "dressy"),
+        facts("red", "dressy"),
+      ]),
+    ).toEqual({ score: -0.9, reason: null });
+  });
+
+  it("rewards two known neutral colours even with no accent", () => {
+    expect(styleFit([facts("black", "casual"), facts("white", "smart")])).toEqual({
+      score: 0.4,
+      reason: "Colours that sit together.",
+    });
+  });
+
+  it("counts a single known colour as no opinion", () => {
+    expect(
+      styleFit([
+        facts("olive", null),
+        facts(null, null),
+        facts(null, null),
+      ]),
+    ).toEqual({ score: 0, reason: null });
   });
 });

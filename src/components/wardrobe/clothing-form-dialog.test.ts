@@ -306,6 +306,24 @@ describe("ClothingFormDialog validation", () => {
     );
   });
 
+  it("shows the style field messages the action returns", async () => {
+    mocks.createClothingItem.mockResolvedValueOnce({
+      ok: false,
+      fieldErrors: { color: "bad", formality: "bad" },
+    });
+    renderDialog();
+
+    submit();
+
+    await waitFor(() => {
+      expect(screen.getByText("Choose a colour from the list.")).toBeTruthy();
+    });
+    expect(screen.getByText("Choose a formality from the list.")).toBeTruthy();
+    expect(screen.getByLabelText("Colour").getAttribute("aria-invalid")).toBe(
+      "true",
+    );
+  });
+
   it("shows the category message for an other item", async () => {
     mocks.createClothingItem.mockResolvedValueOnce({
       ok: false,

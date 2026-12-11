@@ -20,8 +20,8 @@ Search a place, review the forecast, and get up to three ranked outfits per day.
 - Saved locations per account: save the place you are viewing, jump back to it from the account menu, and manage the list in settings.
 - Wardrobe catalogue with search, category filters, descriptor chips, custom tags, descriptions, edit, and two-step delete.
 - Optional colour and formality per item; when they line up, an outfit reason says so.
-- Optional photo capture: drop a photo of a garment and the form fills in a draft type, descriptors, and description you can correct before saving.
-- Folder import: pick a folder of garment screenshots, check the name, type, tags, and description for each piece against its photo, then add the whole batch at once. Each photo uses one daily photo read.
+- Optional photo capture: drop a photo of a garment and the form fills in a draft type, colour, formality, descriptors, and description you can correct before saving.
+- Folder import: pick a folder of garment screenshots, check the name, type, colour, formality, tags, and description for each piece against its photo, then add the whole batch at once. Each photo uses one daily photo read.
 - Deterministic recommendation engine that derives warmth, rain, wind, and breathability from item type, descriptors, and description keywords.
 - Up to three outfit options per day with reasons, warnings, and missing categories.
 - Celsius/Fahrenheit toggle, dark mode, reduced-motion support, and a responsive layout down to 360px.

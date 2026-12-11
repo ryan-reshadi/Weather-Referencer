@@ -29,7 +29,8 @@ const SAVE_FAILED = "Something went sideways.";
 
 const IMPORT_EMPTY = "Choose at least one piece to add.";
 const IMPORT_LIMIT = `Add up to ${MAX_IMPORT_ENTRIES} pieces at a time.`;
-const IMPORT_INVALID = "Some pieces need a name or a type. Check the highlighted photos.";
+const IMPORT_INVALID =
+  "Some pieces need a name, a type, or a valid style choice. Check the highlighted photos.";
 const IMPORT_FAILED = "Those pieces could not be added. Try again.";
 
 export type WardrobeImportEntry = {

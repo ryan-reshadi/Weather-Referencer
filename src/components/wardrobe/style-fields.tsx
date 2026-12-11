@@ -8,12 +8,8 @@ import {
   FORMALITY_LEVELS,
   type ClothingColor,
   type Formality,
+  type StyleFacts,
 } from "@/lib/style";
-
-type StyleFacts = {
-  color: ClothingColor | null;
-  formality: Formality | null;
-};
 
 /**
  * One optional colour and one optional formality. Render inside a fieldset so
@@ -24,11 +20,13 @@ export function StyleFields({
   color,
   formality,
   onChange,
+  errors,
 }: {
   idPrefix: string;
   color: ClothingColor | null;
   formality: Formality | null;
   onChange: (facts: StyleFacts) => void;
+  errors?: { color?: string; formality?: string };
 }) {
   const selectClass =
     "h-11 w-full rounded-xl border border-line bg-paper pr-3.5 text-sm text-ink focus:border-line-strong focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2";
@@ -53,6 +51,10 @@ export function StyleFields({
               id={`${idPrefix}-color`}
               name="color"
               value={color ?? ""}
+              aria-invalid={Boolean(errors?.color)}
+              aria-describedby={
+                errors?.color ? `${idPrefix}-color-error` : undefined
+              }
               onChange={(event) =>
                 onChange({
                   color: (event.target.value || null) as ClothingColor | null,
@@ -69,6 +71,14 @@ export function StyleFields({
               ))}
             </select>
           </div>
+          {errors?.color && (
+            <p
+              id={`${idPrefix}-color-error`}
+              className="mt-1.5 text-xs text-danger"
+            >
+              {errors.color}
+            </p>
+          )}
         </div>
 
         <div>
@@ -82,6 +92,10 @@ export function StyleFields({
             id={`${idPrefix}-formality`}
             name="formality"
             value={formality ?? ""}
+            aria-invalid={Boolean(errors?.formality)}
+            aria-describedby={
+              errors?.formality ? `${idPrefix}-formality-error` : undefined
+            }
             onChange={(event) =>
               onChange({
                 color,
@@ -97,6 +111,14 @@ export function StyleFields({
               </option>
             ))}
           </select>
+          {errors?.formality && (
+            <p
+              id={`${idPrefix}-formality-error`}
+              className="mt-1.5 text-xs text-danger"
+            >
+              {errors.formality}
+            </p>
+          )}
         </div>
       </div>
 

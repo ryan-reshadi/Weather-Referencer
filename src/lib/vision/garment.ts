@@ -89,8 +89,7 @@ export const GARMENT_INSTRUCTION = [
   "",
   "Only claim a descriptor you can see. Fabric content, waterproofing, wind resistance and breathability are invisible in a photo, so never guess them: when the material matters, describe how it looks and suggest checking the label, for example \"looks like a midweight knit; check the label for wool\".",
   "Sleeve length is visible, so treat it as a fact rather than a guess: when the sleeves are in frame, add \"long sleeve\" when they reach the wrist, \"short sleeve\" when they end above the elbow, and \"three-quarter sleeve\" when they end at the forearm between elbow and wrist. Pick the one that matches where the hem sits, never round a three-quarter sleeve up to long or down to short, and never add more than one. Sleeveless pieces such as a tank top get none. If the arms are out of frame, cropped, or hidden under another layer, leave sleeve length out.",
-  `colour: the closest match from this list, exactly as written: ${COLOUR_HINTS}. Only name a colour you can see. When the photo is black and white, or the light makes the colour unclear, leave colour out.`,
-  `formality: one of ${FORMALITY_HINTS}, judged from the cut and details, such as a blazer lapel or a hoodie drawcord. It needs a clear cue: when the cut could be more than one level, leave formality out rather than guess.`,
+  `Colour is visible, so name the garment's main colour from this list, exactly as written: ${COLOUR_HINTS}. Formality is one of ${FORMALITY_HINTS}; it comes from the cut and details — a blazer's lapel, a hoodie's drawcord — and is how the piece would read at a casual lunch, a smart office, or a dressy evening. Name colour or formality only when a clear visible cue supports it; otherwise leave it out and never guess.`,
   "If the photo shows no clear garment, return an empty name. Never invent a garment that is not there.",
 ].join("\n");
 

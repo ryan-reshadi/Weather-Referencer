@@ -155,4 +155,42 @@ describe("styleFit", () => {
       ]),
     ).toEqual({ score: 0, reason: null });
   });
+
+  it("needs two pieces for each term", () => {
+    // One piece with both facts.
+    expect(styleFit([facts("olive", "casual")])).toEqual({
+      score: 0,
+      reason: null,
+    });
+    // One fact each, on separate pieces.
+    expect(
+      styleFit([facts("olive", null), facts(null, "casual")]),
+    ).toEqual({ score: 0, reason: null });
+  });
+
+  it("ignores a piece with no facts beside pieces that have them", () => {
+    expect(
+      styleFit([
+        facts("olive", "casual"),
+        facts("black", "casual"),
+        facts(null, null),
+      ]),
+    ).toEqual({
+      score: 0.9,
+      reason: "One formality, and colours that sit together.",
+    });
+  });
+
+  it("scores a colour-only outfit with the colour sentence", () => {
+    expect(styleFit([facts("olive", null), facts("black", null)])).toEqual({
+      score: 0.4,
+      reason: "Colours that sit together.",
+    });
+  });
+
+  it("scores a formality-only outfit with the formality sentence", () => {
+    expect(
+      styleFit([facts(null, "casual"), facts(null, "casual")]),
+    ).toEqual({ score: 0.5, reason: "One formality across the outfit." });
+  });
 });

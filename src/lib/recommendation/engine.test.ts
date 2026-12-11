@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ClothingItem, ClothingType } from "@/lib/clothing";
+import { styleFit } from "@/lib/style";
 import type { DailyForecast } from "@/lib/weather/types";
 import { profileItem } from "./attributes";
 import {
@@ -883,18 +884,18 @@ describe("style in the engine", () => {
   });
 
   it("lets 1.8 of style fail to cover a 2.0 warmth miss", () => {
-    const coldStill = day({
+    const mildStill = day({
       weatherCode: 3,
-      feelsLikeMaxC: 3,
-      feelsLikeMinC: 3,
-      humidityMean: 50,
+      feelsLikeMaxC: 13,
+      feelsLikeMinC: 13,
+      humidityMean: 55,
       rainChance: 0,
       precipitationMm: 0,
-      windMaxKmh: 5,
-      windGustKmh: 8,
-      uvMax: 1,
+      windMaxKmh: 10,
+      windGustKmh: 15,
+      uvMax: 3,
     });
-    const context = buildContext(coldStill);
+    const context = buildContext(mildStill);
     const top = item(
       "shared-top",
       "Olive sweater",
@@ -917,51 +918,82 @@ describe("style in the engine", () => {
     );
     const bottomA = item(
       "bottom-a",
-      "Dressy pants",
-      "pants",
+      "Dressy skirt",
+      "skirt",
       "bottom",
-      [],
+      ["fitted", "loose"],
       "",
       "blue",
       "dressy",
     );
     const bottomB = item(
       "bottom-b",
-      "Casual pants",
-      "pants",
+      "Casual shorts",
+      "shorts",
       "bottom",
-      ["fuzzy", "long sleeve"],
+      [],
       "",
       "black",
       "casual",
     );
 
-    // The two bottoms differ by exactly 1.0 of warmth, and by nothing the
-    // weather score sees besides that: same rain and breathability.
-    expect(context.targetBottom).toBeCloseTo(2.79);
-    expect(profileItem(bottomA).warmth).toBe(2.8);
-    expect(profileItem(bottomB).warmth).toBe(
-      profileItem(bottomA).warmth + 1,
+    // A sits on the day's target as closely as a tenth can; B is exactly 1.0
+    // colder and still inside the -1.2 window, so it is scored, not filtered.
+    expect(context.targetBottom).toBeCloseTo(1.89);
+    expect(profileItem(bottomA).warmth).toBe(1.8);
+    expect(profileItem(bottomA).warmth - profileItem(bottomB).warmth).toBe(1);
+    expect(Math.abs(profileItem(bottomA).warmth - context.targetBottom)).toBeLessThanOrEqual(0.1);
+    expect(profileItem(bottomB).warmth).toBeGreaterThanOrEqual(
+      context.targetBottom - 1.2,
     );
     expect(profileItem(bottomB).rain).toBe(profileItem(bottomA).rain);
     expect(profileItem(bottomB).breathability).toBe(
       profileItem(bottomA).breathability,
     );
 
-    const floor = recommendOutfits([coldStill], [top, bottomA, shoes]);
-    const ceiling = recommendOutfits([coldStill], [top, bottomB, shoes]);
+    const floor = recommendOutfits([mildStill], [top, bottomA, shoes]);
+    const ceiling = recommendOutfits([mildStill], [top, bottomB, shoes]);
     const floorBest = floor.days[0].outfits[0];
     const ceilingBest = ceiling.days[0].outfits[0];
 
+    expect(styleFit([top, bottomA, shoes]).score).toBe(-0.9);
+    expect(styleFit([top, bottomB, shoes]).score).toBe(0.9);
     expect(floorBest.items.map((entry) => entry.name)).toContain(
-      "Dressy pants",
+      "Dressy skirt",
     );
     expect(ceilingBest.items.map((entry) => entry.name)).toContain(
-      "Casual pants",
+      "Casual shorts",
     );
-    // A sits at the style floor (-0.9), B at the ceiling (+0.9). The 1.8
-    // swing leaves the better-fitting bottom ahead by 0.2.
+    // The 2.0 warmth gap minus the 1.8 style swing leaves A ahead by 0.2.
+    expect(floorBest.score).toBeGreaterThan(ceilingBest.score);
     expect(floorBest.score - ceilingBest.score).toBeCloseTo(0.2);
+  });
+
+  it("pushes the style sentence after the weather reasons", () => {
+    const coldRainStill = day({
+      weatherCode: 63,
+      feelsLikeMaxC: 7,
+      feelsLikeMinC: 7,
+      humidityMean: 60,
+      rainChance: 70,
+      precipitationMm: 4,
+      windMaxKmh: 10,
+      windGustKmh: 15,
+      uvMax: 1,
+    });
+    const context = buildContext(coldRainStill);
+    const best = recommendOutfits([coldRainStill], [
+      item("styled-sweater", "Olive sweater", "sweater", "top", ["wool"], "", "olive", "casual"),
+      item("styled-jeans", "Black jeans", "jeans", "bottom", [], "", "black", "casual"),
+      item("styled-shell", "Black shell", "rain-shell", "outerwear", ["waterproof"], "", "black", "casual"),
+      item("styled-boots", "Black boots", "boots", "footwear", ["waterproof"], "", "black", "casual"),
+    ]).days[0].outfits[0];
+
+    expect(best.reasons).toEqual([
+      `Rain-ready outer layer for a ${Math.round(context.rainRisk)}% chance.`,
+      `Warm layers for a feels-like ${FEELS_TEMPERATURE_TOKEN} day.`,
+      "One formality, and colours that sit together.",
+    ]);
   });
 
   it("adds the style sentence last and leaves it out without facts", () => {

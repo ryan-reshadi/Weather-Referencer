@@ -194,12 +194,12 @@ describe("the prompt and response schema", () => {
   });
 
   it("asks for style only when the photo shows a clear cue", () => {
-    expect(GARMENT_INSTRUCTION).toContain("colour");
-    expect(GARMENT_INSTRUCTION).toContain("formality");
-    expect(GARMENT_INSTRUCTION).toContain("blazer lapel");
-    expect(GARMENT_INSTRUCTION).toContain("hoodie drawcord");
-    expect(GARMENT_INSTRUCTION).toContain("leave colour out");
-    expect(GARMENT_INSTRUCTION).toContain("leave formality out");
+    expect(GARMENT_INSTRUCTION).toContain("main colour");
+    expect(GARMENT_INSTRUCTION).toContain("blazer's lapel");
+    expect(GARMENT_INSTRUCTION).toContain("hoodie's drawcord");
+    expect(GARMENT_INSTRUCTION).toContain("casual lunch");
+    expect(GARMENT_INSTRUCTION).toContain("clear visible cue");
+    expect(GARMENT_INSTRUCTION).toContain("never guess");
   });
 
   it("limits descriptors to the preset chips", () => {

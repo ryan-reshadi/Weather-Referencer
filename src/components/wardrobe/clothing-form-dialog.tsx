@@ -177,6 +177,8 @@ export function ClothingFormDialog({
   const nameError = state.fieldErrors?.name;
   const typeError = state.fieldErrors?.type;
   const categoryError = state.fieldErrors?.category;
+  const colorError = state.fieldErrors?.color;
+  const formalityError = state.fieldErrors?.formality;
   const descriptorError = state.fieldErrors?.descriptors;
   const descriptionError = state.fieldErrors?.description;
   const customDescriptors = descriptors.filter(
@@ -404,6 +406,12 @@ export function ClothingFormDialog({
             idPrefix="item-style"
             color={color}
             formality={formality}
+            errors={{
+              color: colorError ? "Choose a colour from the list." : undefined,
+              formality: formalityError
+                ? "Choose a formality from the list."
+                : undefined,
+            }}
             onChange={(facts) => {
               setColor(facts.color);
               setFormality(facts.formality);

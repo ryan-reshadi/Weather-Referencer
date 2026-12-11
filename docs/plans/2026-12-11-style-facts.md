@@ -1,6 +1,6 @@
 # Build plan — style facts on wardrobe items
 
-**Status:** ready to build · **Source:** [the design](../superpowers/specs/2026-12-11-style-facts-design.md)
+**Status:** built in commits `5d0d360`–`9e0a19f` · **Source:** [the design](../superpowers/specs/2026-12-11-style-facts-design.md)
 **Built in this order:** the data, then the rule, then every way a fact arrives (photo
 reader, item form, folder import), then the card and the docs. Each step leaves the app
 working and the suite passing. Every commit uses the repo's usual imperative subject and

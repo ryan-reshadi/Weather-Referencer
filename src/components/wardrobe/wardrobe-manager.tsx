@@ -28,6 +28,15 @@ import { COLOR_LABELS, FORMALITY_LABELS } from "@/lib/style";
 
 type Filter = "all" | ClothingCategory;
 
+function styleText(item: ClothingItem) {
+  return [
+    item.color ? COLOR_LABELS[item.color] : "",
+    item.formality ? FORMALITY_LABELS[item.formality] : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 const FILTERS: Filter[] = ["all", ...CLOTHING_CATEGORIES];
 
 const CATEGORY_DOT: Record<ClothingCategory, string> = {
@@ -78,8 +87,7 @@ export function WardrobeManager({ items }: { items: ClothingItem[] }) {
         item.name,
         TYPE_LABELS[item.type],
         CATEGORY_LABELS[item.category],
-        item.color ? COLOR_LABELS[item.color] : "",
-        item.formality ? FORMALITY_LABELS[item.formality] : "",
+        styleText(item),
         ...item.descriptors,
         item.description,
       ]
@@ -296,12 +304,7 @@ function WardrobeCard({
 }) {
   // Profiling runs keyword regexes; keep it off the path of every keystroke.
   const profile = useMemo(() => profileItem(item), [item]);
-  const styleLine = [
-    item.color ? COLOR_LABELS[item.color] : "",
-    item.formality ? FORMALITY_LABELS[item.formality] : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const styleLine = styleText(item);
 
   return (
     <article className="surface-flat flex flex-col p-5">

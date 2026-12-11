@@ -35,6 +35,8 @@ const IMPORT_FAILED = "Those pieces could not be added. Try again.";
 export type WardrobeImportEntry = {
   name: string;
   type: string;
+  color?: string;
+  formality?: string;
   descriptors: string[];
   description: string;
 };
@@ -221,6 +223,8 @@ export async function createClothingItems(
     const parsed = clothingItemInputSchema.safeParse({
       name: typeof value.name === "string" ? value.name : "",
       type: typeof value.type === "string" ? value.type : "",
+      color: value.color || undefined,
+      formality: value.formality || undefined,
       descriptors: Array.isArray(value.descriptors) ? value.descriptors : [],
       description:
         typeof value.description === "string" ? value.description : "",
@@ -246,6 +250,8 @@ export async function createClothingItems(
       name: parsed.data.name,
       type: parsed.data.type,
       category,
+      color: parsed.data.color ?? null,
+      formality: parsed.data.formality ?? null,
       descriptors: normalizeDescriptors(parsed.data.descriptors),
       description: parsed.data.description,
     });

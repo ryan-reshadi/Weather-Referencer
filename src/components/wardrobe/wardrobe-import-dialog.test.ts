@@ -29,14 +29,19 @@ function photo(name: string, type = "image/jpeg") {
   return new File(["photo"], name, { type });
 }
 
-function draft(name: string, type = "t-shirt") {
+function draft(
+  name: string,
+  type = "t-shirt",
+  color: string | null = null,
+  formality: string | null = null,
+) {
   return {
     ok: true,
     draft: {
       name,
       type,
-      color: null,
-      formality: null,
+      color,
+      formality,
       descriptors: ["thin", "short sleeve"],
       description: "A plain piece from the photo.",
     },
@@ -321,12 +326,16 @@ describe("WardrobeImportDialog review", () => {
       {
         name: "Green shell",
         type: "rain-shell",
+        color: "",
+        formality: "",
         descriptors: ["thin", "short sleeve"],
         description: "Packable and light.",
       },
       {
         name: "Navy coat",
         type: "coat",
+        color: "",
+        formality: "",
         descriptors: ["thin", "short sleeve"],
         description: "A plain piece from the photo.",
       },
@@ -336,6 +345,53 @@ describe("WardrobeImportDialog review", () => {
       expect(screen.getByText("Added 2 pieces.")).toBeTruthy();
     });
     expect(mocks.refresh).toHaveBeenCalled();
+  });
+
+  it("prefills the style selects and saves a change", async () => {
+    mocks.requestGarmentDraft.mockResolvedValueOnce(
+      draft("Olive shell", "rain-shell", "olive", "casual"),
+    );
+    renderDialog();
+    pick([photo("shell.jpg")]);
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Name")).toBeTruthy();
+    });
+    expect((screen.getByLabelText("Colour") as HTMLSelectElement).value).toBe(
+      "olive",
+    );
+    expect(
+      (screen.getByLabelText("Formality") as HTMLSelectElement).value,
+    ).toBe("casual");
+
+    fireEvent.click(screen.getByRole("button", { name: "Looks right" }));
+    fireEvent.change(screen.getByLabelText("Formality"), {
+      target: { value: "dressy" },
+    });
+
+    // Any edit drops the check again.
+    expect(
+      screen
+        .getByRole("button", { name: "Looks right" })
+        .getAttribute("aria-pressed"),
+    ).toBe("false");
+
+    fireEvent.click(screen.getByRole("button", { name: "Add 1 piece" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add anyway" }));
+
+    await waitFor(() => {
+      expect(mocks.createClothingItems).toHaveBeenCalledTimes(1);
+    });
+    expect(mocks.createClothingItems.mock.calls[0][0]).toEqual([
+      {
+        name: "Olive shell",
+        type: "rain-shell",
+        color: "olive",
+        formality: "dressy",
+        descriptors: ["thin", "short sleeve"],
+        description: "A plain piece from the photo.",
+      },
+    ]);
   });
 
   it("asks for a name before writing", async () => {

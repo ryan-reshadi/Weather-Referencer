@@ -444,6 +444,8 @@ describe("createClothingItems", () => {
         name: "Olive shell",
         type: "rain-shell",
         category: "outerwear",
+        color: null,
+        formality: null,
         descriptors: ["waterproof", "windproof"],
         description: "Packable.",
       },
@@ -452,6 +454,8 @@ describe("createClothingItems", () => {
         name: "Blue jeans",
         type: "jeans",
         category: "bottom",
+        color: null,
+        formality: null,
         descriptors: [],
         description: "",
       },
@@ -460,6 +464,42 @@ describe("createClothingItems", () => {
       ["/wardrobe"],
       ["/forecast"],
     ]);
+  });
+
+  it("stores style facts from a batch entry", async () => {
+    mocks.insertReturning.mockResolvedValueOnce([{ id: "a" }]);
+
+    const state = await createClothingItems([
+      {
+        name: "Olive tee",
+        type: "t-shirt",
+        color: "olive",
+        formality: "casual",
+        descriptors: [],
+        description: "",
+      },
+    ]);
+
+    expect(state).toMatchObject({ ok: true, added: 1 });
+    expect(mocks.insertValues).toHaveBeenCalledWith([
+      expect.objectContaining({ color: "olive", formality: "casual" }),
+    ]);
+  });
+
+  it("rejects an off-list style value with its index", async () => {
+    const state = await createClothingItems([
+      batch[1],
+      {
+        name: "Olive tee",
+        type: "t-shirt",
+        color: "denim",
+        descriptors: [],
+        description: "",
+      },
+    ]);
+
+    expect(state).toMatchObject({ ok: false, invalid: [1] });
+    expect(mocks.db.insert).not.toHaveBeenCalled();
   });
 
   it("uses the singular for one piece", async () => {

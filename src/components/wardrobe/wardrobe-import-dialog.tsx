@@ -30,6 +30,7 @@ import {
   type WardrobeImportEntry,
 } from "@/lib/actions/clothing";
 import { profileItem } from "@/lib/recommendation/attributes";
+import { StyleFields } from "@/components/wardrobe/style-fields";
 import type { GarmentDraft } from "@/lib/vision/contract";
 import {
   preparePhoto,
@@ -462,6 +463,8 @@ export function WardrobeImportDialog({ onClose }: { onClose: () => void }) {
     const entries: WardrobeImportEntry[] = ready.map((item) => ({
       name: item.draft?.name.trim() ?? "",
       type: item.draft?.type ?? "other",
+      color: item.draft?.color ?? "",
+      formality: item.draft?.formality ?? "",
       descriptors: item.draft?.descriptors ?? [],
       description: item.draft?.description.trim() ?? "",
     }));
@@ -751,8 +754,8 @@ export function WardrobeImportDialog({ onClose }: { onClose: () => void }) {
       name: draft.name,
       type: draft.type,
       category,
-      color: null,
-      formality: null,
+      color: draft.color,
+      formality: draft.formality,
       descriptors: draft.descriptors,
       description: draft.description,
     });
@@ -825,6 +828,16 @@ export function WardrobeImportDialog({ onClose }: { onClose: () => void }) {
               .
             </p>
           </div>
+
+          <fieldset className="mt-3.5">
+            <legend className="text-sm font-semibold">Style</legend>
+            <StyleFields
+              idPrefix="import-style"
+              color={draft.color}
+              formality={draft.formality}
+              onChange={(facts) => updateDraft(item.key, facts)}
+            />
+          </fieldset>
 
           <fieldset className="mt-3.5">
             <legend className="text-sm font-semibold">Weather tags</legend>

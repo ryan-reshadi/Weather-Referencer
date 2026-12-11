@@ -13,6 +13,7 @@ import {
 import { db } from "@/lib/db";
 import { clothingItems, type NewClothingItemRow } from "@/lib/db/schema";
 import { requireSession } from "@/lib/session";
+import { MAX_IMPORT_ENTRIES } from "@/lib/wardrobe/bulk-import";
 
 export type ClothingActionState = {
   ok: boolean;
@@ -25,9 +26,6 @@ const ITEM_NOT_FOUND = "That wardrobe item could not be found.";
 const DELETE_FAILED = "That item could not be removed. Try again.";
 /** Reuses the wording the app's error page already shows for an unexpected failure. */
 const SAVE_FAILED = "Something went sideways.";
-
-/** One folder import can never need more photo reads than a day allows. */
-const MAX_IMPORT_ENTRIES = 20;
 
 const IMPORT_EMPTY = "Choose at least one piece to add.";
 const IMPORT_LIMIT = `Add up to ${MAX_IMPORT_ENTRIES} pieces at a time.`;

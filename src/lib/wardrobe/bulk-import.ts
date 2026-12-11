@@ -9,6 +9,9 @@
 /** Matches the daily photo-read cap, so a batch never asks for more than one day allows. */
 export const MAX_IMPORT_PHOTOS = 20;
 
+/** A batch can never carry more entries than the photos the day allows. */
+export const MAX_IMPORT_ENTRIES = MAX_IMPORT_PHOTOS;
+
 export const ACCEPTED_IMPORT_TYPES = [
   "image/jpeg",
   "image/png",

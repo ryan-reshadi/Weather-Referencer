@@ -186,6 +186,78 @@ describe("preparePhoto rejections", () => {
   });
 });
 
+describe("requestGarmentDraft reading", () => {
+  const photo = { image: "aGVsbG8=", mimeType: "image/jpeg" as const };
+
+  function replyWith(draft: Record<string, unknown>) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ draft }), { status: 200 }),
+      ),
+    );
+  }
+
+  it("keeps a colour and a formality from the route", async () => {
+    replyWith({
+      name: "Olive tee",
+      type: "t-shirt",
+      color: "olive",
+      formality: "casual",
+      descriptors: [],
+      description: "",
+    });
+
+    await expect(requestGarmentDraft(photo)).resolves.toEqual({
+      ok: true,
+      draft: {
+        name: "Olive tee",
+        type: "t-shirt",
+        color: "olive",
+        formality: "casual",
+        descriptors: [],
+        description: "",
+      },
+    });
+  });
+
+  it("reads off-list style values as no opinion but keeps the draft", async () => {
+    replyWith({
+      name: "Olive tee",
+      type: "t-shirt",
+      color: "plum",
+      formality: "smart casual",
+      descriptors: [],
+      description: "",
+    });
+
+    const result = await requestGarmentDraft(photo);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.draft.name).toBe("Olive tee");
+    expect(result.draft.color).toBeNull();
+    expect(result.draft.formality).toBeNull();
+  });
+
+  it("reads missing style facts as no opinion", async () => {
+    replyWith({
+      name: "Olive tee",
+      type: "t-shirt",
+      descriptors: [],
+      description: "",
+    });
+
+    const result = await requestGarmentDraft(photo);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.draft.color).toBeNull();
+    expect(result.draft.formality).toBeNull();
+  });
+});
+
 describe("client bundle boundary", () => {
   it("never imports the server prompt module", async () => {
     const source = await readFile("src/lib/vision/photo-client.ts", "utf8");

@@ -35,6 +35,8 @@ function draft(name: string, type = "t-shirt") {
     draft: {
       name,
       type,
+      color: null,
+      formality: null,
       descriptors: ["thin", "short sleeve"],
       description: "A plain piece from the photo.",
     },
@@ -531,6 +533,8 @@ describe("WardrobeImportDialog failures", () => {
       draft: {
         name: "Layered jacket",
         type: "jacket",
+        color: null,
+        formality: null,
         descriptors: [
           "thin",
           "thick",

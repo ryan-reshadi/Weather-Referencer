@@ -1,5 +1,11 @@
 import { DESCRIPTOR_PRESETS, DESCRIPTOR_SET, type ClothingType } from "@/lib/clothing";
 import {
+  CLOTHING_COLORS,
+  FORMALITY_LEVELS,
+  parseColor,
+  parseFormality,
+} from "@/lib/style";
+import {
   CLOTHING_PHOTO_TYPES,
   type GarmentDraft,
   type GarmentImage,
@@ -64,6 +70,8 @@ async function postToProvider(
 
 const TYPE_HINTS = CLOTHING_PHOTO_TYPES.join(", ");
 const DESCRIPTOR_HINTS = DESCRIPTOR_PRESETS.join(", ");
+const COLOUR_HINTS = CLOTHING_COLORS.join(", ");
+const FORMALITY_HINTS = FORMALITY_LEVELS.join(", ");
 
 /**
  * The engine downstream only reads type, descriptors and description keywords,
@@ -81,6 +89,8 @@ export const GARMENT_INSTRUCTION = [
   "",
   "Only claim a descriptor you can see. Fabric content, waterproofing, wind resistance and breathability are invisible in a photo, so never guess them: when the material matters, describe how it looks and suggest checking the label, for example \"looks like a midweight knit; check the label for wool\".",
   "Sleeve length is visible, so treat it as a fact rather than a guess: when the sleeves are in frame, add \"long sleeve\" when they reach the wrist, \"short sleeve\" when they end above the elbow, and \"three-quarter sleeve\" when they end at the forearm between elbow and wrist. Pick the one that matches where the hem sits, never round a three-quarter sleeve up to long or down to short, and never add more than one. Sleeveless pieces such as a tank top get none. If the arms are out of frame, cropped, or hidden under another layer, leave sleeve length out.",
+  `colour: the closest match from this list, exactly as written: ${COLOUR_HINTS}. Only name a colour you can see. When the photo is black and white, or the light makes the colour unclear, leave colour out.`,
+  `formality: one of ${FORMALITY_HINTS}, judged from the cut and details, such as a blazer lapel or a hoodie drawcord. It needs a clear cue: when the cut could be more than one level, leave formality out rather than guess.`,
   "If the photo shows no clear garment, return an empty name. Never invent a garment that is not there.",
 ].join("\n");
 
@@ -92,6 +102,14 @@ export const GARMENT_RESPONSE_SCHEMA = {
     type: {
       type: "STRING",
       enum: [...CLOTHING_PHOTO_TYPES],
+    },
+    color: {
+      type: "STRING",
+      enum: [...CLOTHING_COLORS],
+    },
+    formality: {
+      type: "STRING",
+      enum: [...FORMALITY_LEVELS],
     },
     descriptors: {
       type: "ARRAY",
@@ -148,6 +166,8 @@ export function toGarmentDraft(raw: unknown): GarmentDraft | null {
   return {
     name,
     type,
+    color: parseColor(candidate.color),
+    formality: parseFormality(candidate.formality),
     descriptors: knownDescriptors(candidate.descriptors),
     description: cleanText(candidate.description).slice(0, DESCRIPTION_MAX),
   };

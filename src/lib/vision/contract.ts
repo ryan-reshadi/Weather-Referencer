@@ -1,4 +1,5 @@
 import { CLOTHING_TYPES, type ClothingType } from "@/lib/clothing";
+import type { ClothingColor, Formality } from "@/lib/style";
 
 /**
  * The contract shared by the browser, the endpoint and the provider call.
@@ -29,6 +30,8 @@ export type GarmentImage = {
 export type GarmentDraft = {
   name: string;
   type: ClothingType;
+  color: ClothingColor | null;
+  formality: Formality | null;
   descriptors: string[];
   description: string;
 };

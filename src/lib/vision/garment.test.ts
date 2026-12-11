@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { CLOTHING_TYPES, DESCRIPTOR_PRESETS } from "@/lib/clothing";
+import { CLOTHING_COLORS, FORMALITY_LEVELS } from "@/lib/style";
 import { profileItem } from "@/lib/recommendation/attributes";
 import {
   analyzeGarmentImage,
@@ -16,6 +17,8 @@ const photo: GarmentImage = { image: "aGVsbG8=", mimeType: "image/jpeg" };
 const solidReply = {
   name: "Olive rain shell",
   type: "rain-shell",
+  color: "olive",
+  formality: "casual",
   descriptors: ["waterproof", "windproof"],
   description: "Packable shell with taped seams.",
 };
@@ -35,6 +38,36 @@ function draftReply(draft: object = solidReply) {
 describe("toGarmentDraft", () => {
   it("keeps a complete reply", () => {
     expect(toGarmentDraft(solidReply)).toEqual(solidReply);
+  });
+
+  it("keeps a colour and a formality from the lists", () => {
+    expect(toGarmentDraft(solidReply)).toMatchObject({
+      color: "olive",
+      formality: "casual",
+    });
+  });
+
+  it("keeps the draft when the style values are off-list", () => {
+    const draft = toGarmentDraft({
+      ...solidReply,
+      color: "denim",
+      formality: "smart casual",
+    });
+
+    expect(draft?.name).toBe("Olive rain shell");
+    expect(draft?.color).toBeNull();
+    expect(draft?.formality).toBeNull();
+  });
+
+  it("reads missing style facts as no opinion", () => {
+    const draft = toGarmentDraft({
+      ...solidReply,
+      color: undefined,
+      formality: undefined,
+    });
+
+    expect(draft?.color).toBeNull();
+    expect(draft?.formality).toBeNull();
   });
 
   it("rejects a type outside the app's vocabulary", () => {
@@ -147,6 +180,26 @@ describe("the prompt and response schema", () => {
     ]);
     expect(CLOTHING_PHOTO_TYPES).toHaveLength(CLOTHING_TYPES.length - 1);
     expect(CLOTHING_PHOTO_TYPES).not.toContain("other");
+  });
+
+  it("offers the style lists but asks for neither", () => {
+    expect(GARMENT_RESPONSE_SCHEMA.properties.color.enum).toEqual([
+      ...CLOTHING_COLORS,
+    ]);
+    expect(GARMENT_RESPONSE_SCHEMA.properties.formality.enum).toEqual([
+      ...FORMALITY_LEVELS,
+    ]);
+    expect(GARMENT_RESPONSE_SCHEMA.required).not.toContain("color");
+    expect(GARMENT_RESPONSE_SCHEMA.required).not.toContain("formality");
+  });
+
+  it("asks for style only when the photo shows a clear cue", () => {
+    expect(GARMENT_INSTRUCTION).toContain("colour");
+    expect(GARMENT_INSTRUCTION).toContain("formality");
+    expect(GARMENT_INSTRUCTION).toContain("blazer lapel");
+    expect(GARMENT_INSTRUCTION).toContain("hoodie drawcord");
+    expect(GARMENT_INSTRUCTION).toContain("leave colour out");
+    expect(GARMENT_INSTRUCTION).toContain("leave formality out");
   });
 
   it("limits descriptors to the preset chips", () => {

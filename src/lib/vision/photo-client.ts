@@ -1,3 +1,4 @@
+import { parseColor, parseFormality } from "@/lib/style";
 import { CLOTHING_PHOTO_TYPES, type GarmentDraft } from "@/lib/vision/contract";
 
 export type PreparedPhoto = {
@@ -92,6 +93,8 @@ function readDraft(payload: unknown): GarmentDraft | null {
   return {
     name,
     type: type as GarmentDraft["type"],
+    color: parseColor(candidate.color),
+    formality: parseFormality(candidate.formality),
     descriptors,
     description: typeof description === "string" ? description : "",
   };

@@ -38,6 +38,8 @@ import type {
 const draft: GarmentDraft = {
   name: "Olive rain shell",
   type: "rain-shell",
+  color: null,
+  formality: null,
   descriptors: ["waterproof", "windproof"],
   description: "Packable shell with taped seams.",
 };

@@ -75,6 +75,8 @@ beforeEach(() => {
     draft: {
       name: "Olive rain shell",
       type: "rain-shell",
+      color: null,
+      formality: null,
       descriptors: ["waterproof", "windproof"],
       description: "Packable shell with taped seams.",
     },
@@ -396,6 +398,8 @@ describe("ClothingFormDialog photo capture", () => {
       draft: {
         name: "Dark trench coat",
         type: "coat",
+        color: null,
+        formality: null,
         descriptors: [],
         description: "Dark twill, hard to judge from this angle.",
       },

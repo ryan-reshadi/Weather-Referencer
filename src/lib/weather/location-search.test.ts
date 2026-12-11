@@ -17,6 +17,24 @@ describe("readLocationSearchResponse", () => {
     });
   });
 
+  it("carries the endpoint's own reason for a refused search", () => {
+    expect(
+      readLocationSearchResponse(429, {
+        error: "Location search is at capacity right now. Try again soon.",
+      }),
+    ).toEqual({
+      status: "limited",
+      message: "Location search is at capacity right now. Try again soon.",
+    });
+  });
+
+  it("has its own words for a refusal with no body", () => {
+    expect(readLocationSearchResponse(429, null)).toEqual({
+      status: "limited",
+      message: "Too many location searches. Try again later.",
+    });
+  });
+
   it("separates upstream failures from expired sessions", () => {
     expect(readLocationSearchResponse(400, { error: "invalid" })).toEqual({
       status: "error",

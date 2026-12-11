@@ -69,6 +69,14 @@ export function LocationSearch({
           return;
         }
 
+        if (outcome.status === "limited") {
+          // The endpoint names the cap that stopped the search, so the visitor
+          // knows waiting is what helps instead of reading it as an outage.
+          setError(outcome.message);
+          setOpen(true);
+          return;
+        }
+
         if (outcome.status === "error") {
           setError(SEARCH_FAILED);
           setOpen(true);

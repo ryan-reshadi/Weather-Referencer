@@ -95,7 +95,7 @@ describe("LocationSearch search", () => {
     ).toBeTruthy();
   });
 
-  it.each([400, 404, 405, 429, 500, 502])(
+  it.each([400, 404, 405, 500, 502])(
     "reports an unavailable search for a %i response",
     async (status) => {
       fetchMock.mockResolvedValueOnce(jsonResponse(status, null));
@@ -192,6 +192,22 @@ describe("LocationSearch search", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("listbox")).toBeNull();
     expect(input.value).toBe("lon");
+  });
+
+  it("explains a refused search as a limit instead of an outage", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(429, { error: "Too many location searches. Try again later." }),
+    );
+    render(createElement(LocationSearch));
+
+    type("lon");
+
+    expect(
+      await screen.findByText("Too many location searches. Try again later."),
+    ).toBeTruthy();
+    expect(
+      screen.queryByText("Location search is unavailable right now."),
+    ).toBeNull();
   });
 
   it("treats an unreadable body as no matches", async () => {
